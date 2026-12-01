@@ -11,6 +11,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'xlsx', test: /node_modules[\\/]xlsx[\\/]/ },
             { name: 'firebase', test: /node_modules[\\/]@?firebase/ },
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)/ },
           ],
@@ -19,6 +20,7 @@ export default defineConfig({
     },
   },
   test: {
+    maxWorkers: 2,
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.js'],

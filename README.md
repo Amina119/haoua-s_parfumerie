@@ -5,13 +5,21 @@ savons à Yaoundé. Elle s'installe sur l'ordinateur portable de la propriétair
 de bureau et fonctionne sans internet ; les données se synchronisent automatiquement avec Firebase
 dès que la connexion revient.
 
-> Status: **Phase 1** (setup, authentication, layout, sync indicator). Categories, products,
-> daily sales, reports and PWA installation arrive in later phases.
+> Les quatre écrans métier sont disponibles. L’installation PWA et le démarrage de l’application sans réseau restent prévus en phase 6.
+
+## Utilisation
+
+1. **Catégories** : créez une catégorie. Une catégorie contenant des produits actifs ne peut pas être supprimée.
+2. **Produits** : saisissez les prix en FCFA et, éventuellement, la quantité et le prix du lot. Archiver retire un produit du catalogue actif sans effacer ses ventes.
+3. **Ventes du jour** : choisissez la date, puis utilisez les compteurs d’unités et de lots. Le pied de page inclut tous les produits, même quand la recherche filtre la liste.
+4. **Rapports** : choisissez une période et exportez les résultats Excel (onglets Résumé et Détail). Un rapport hors ligne ne couvre que les données présentes dans le cache du navigateur.
+
+Les collections `categories`, `products` et `sales` sont isolées sous `users/{uid}`. Un lot atomique met à jour le produit et le compteur de sa catégorie. Les ventes (`{date}_{productId}`) conservent leurs prix et libellés historiques ; les changements de quantités utilisent des incréments Firestore. Un conflit refusé par le serveur est signalé, et Firestore annule la modification locale.
 
 ## Tech stack
 
 React 18 + Vite · Tailwind CSS 4 · React Router 6 · Firebase Auth (local persistence) · Cloud
-Firestore (persistent multi-tab offline cache) · Vitest + React Testing Library · ESLint + Prettier.
+Firestore (persistent multi-tab offline cache) · Recharts · SheetJS · Vitest + React Testing Library · ESLint + Prettier.
 
 ## Architecture
 
@@ -19,11 +27,11 @@ Firestore (persistent multi-tab offline cache) · Vitest + React Testing Library
 src/
   firebase/   init (app, auth, Firestore offline cache), auth helpers
   lib/        pure business logic: dates (Africa/Douala), FCFA formatting, sync state, auth errors
-  services/   the only layer that talks to Firestore (sync tracking for now)
-  hooks/      React hooks (useSyncStatus)
+  services/   Firestore subscriptions, catalog batches, sales increments and sync tracking
+  hooks/      account-scoped catalog, sales, report and sync hooks
   contexts/   AuthContext
   components/ reusable UI (Button, Modal, EmptyState, Layout, SyncIndicator…)
-  pages/      screens (Login, placeholders for upcoming screens)
+  pages/      login, catalog, sales and reports
 ```
 
 - **Business dates** are `YYYY-MM-DD` strings computed in `Africa/Douala` (UTC+1, no DST), never
@@ -51,6 +59,8 @@ src/
 2. `copy .env.example .env.local` and fill in the `VITE_FIREBASE_*` values.
 3. `npm install`
 4. `npm run dev` → http://localhost:5173
+
+Review and deploy the owner-scoped rules with `firebase deploy --only firestore:rules` before using the live database. No custom composite index is needed for the date range query. To verify the catalog-to-sale flow against a disposable database (Firebase CLI and Java required), run `firebase emulators:exec --only firestore --project demo-parfumerie "npm test"`.
 
 | Script               | Purpose                     |
 | -------------------- | --------------------------- |

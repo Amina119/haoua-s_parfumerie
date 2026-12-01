@@ -43,7 +43,7 @@ export default function Modal({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-lg rounded-xl bg-white shadow-xl focus:outline-none"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white shadow-xl focus:outline-none"
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
           <h2 id={titleId} className="text-xl font-bold text-gray-900">

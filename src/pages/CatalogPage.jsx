@@ -1,0 +1,287 @@
+import { useCallback, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
+import { useCategories, useProducts } from '../hooks/useShop';
+import { saveCategory, removeCategory, saveProduct } from '../services/shop';
+import { validPrices } from '../lib/pricing';
+import { formatFCFA } from '../lib/format';
+import { Page, DataState, NoRows } from '../components/ShopUI';
+import Modal from '../components/Modal';
+import Button from '../components/Button';
+
+function ProductForm({ product, categories, onSave }) {
+  const [form, setForm] = useState(() => ({
+    name: product?.name ?? '',
+    categoryId: product?.categoryId ?? categories[0]?.id ?? '',
+    costPrice: product?.costPrice ?? '',
+    sellingPrice: product?.sellingPrice ?? '',
+    bundleSize: product?.bundleSize ?? '',
+    bundlePrice: product?.bundlePrice ?? '',
+  }));
+  const [error, setError] = useState('');
+  const field = (key) => ({
+    value: form[key],
+    onChange: (e) => setForm({ ...form, [key]: e.target.value }),
+  });
+  const price = (key) => (form[key] === '' ? null : Number(form[key]));
+  const prices = {
+    costPrice: price('costPrice'),
+    sellingPrice: price('sellingPrice'),
+    bundleSize: price('bundleSize'),
+    bundlePrice: price('bundlePrice'),
+  };
+  const valid = validPrices(prices);
+  return (
+    <form
+      className="shop-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!form.name.trim() || !categories.some((c) => c.id === form.categoryId) || !valid) {
+          setError(
+            'Vérifiez le nom, la catégorie et les prix. Pour un lot, indiquez la quantité et le prix.',
+          );
+          return;
+        }
+        onSave({ name: form.name.trim(), categoryId: form.categoryId, ...prices });
+      }}
+    >
+      <label>
+        Nom du produit
+        <input required maxLength={120} {...field('name')} />
+      </label>
+      <label>
+        Catégorie
+        <select required {...field('categoryId')}>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="field-grid">
+        {[
+          ['costPrice', 'Prix d’achat (FCFA)', 0],
+          ['sellingPrice', 'Prix de vente (FCFA)', 0],
+          ['bundleSize', 'Unités par lot (facultatif)', 2],
+          ['bundlePrice', 'Prix du lot (FCFA)', 1],
+        ].map(([key, label, min]) => (
+          <label key={key}>
+            {label}
+            <input
+              type="number"
+              step="1"
+              min={min}
+              required={key === 'costPrice' || key === 'sellingPrice'}
+              {...field(key)}
+            />
+          </label>
+        ))}
+      </div>
+      {valid && (
+        <div className="notice">
+          Bénéfice/unité : {formatFCFA(prices.sellingPrice - prices.costPrice)}
+          {prices.bundleSize && (
+            <>
+              {' '}
+              · Bénéfice/lot :{' '}
+              {formatFCFA(prices.bundlePrice - prices.bundleSize * prices.costPrice)}
+            </>
+          )}
+          {prices.sellingPrice < prices.costPrice ||
+          (prices.bundleSize && prices.bundlePrice < prices.bundleSize * prices.costPrice) ? (
+            <p>Attention : vente à perte.</p>
+          ) : null}
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <Button type="submit">Enregistrer</Button>
+    </form>
+  );
+}
+
+function CategoryForm({ category, onSave }) {
+  const [name, setName] = useState(category?.name ?? '');
+  return (
+    <form
+      className="shop-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) onSave(name.trim());
+      }}
+    >
+      <label>
+        Nom de la catégorie
+        <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <Button type="submit" disabled={!name.trim()}>
+        Enregistrer
+      </Button>
+    </form>
+  );
+}
+
+export default function CatalogPage({ products = false }) {
+  const cats = useCategories(),
+    inventory = useProducts();
+  const {
+      user: { uid },
+    } = useAuth(),
+    { runWrite } = useOutletContext();
+  const [dialog, setDialog] = useState(null);
+  const close = useCallback(() => setDialog(null), []);
+  const categories = [...cats.rows].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const active = inventory.rows
+    .filter((p) => !p.archived)
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const noun = products ? 'un produit' : 'une catégorie',
+    item = dialog?.item;
+  const submit = (fn, message) => {
+    if (runWrite(fn, message)) close();
+  };
+  const actions = (row) => (
+    <div className="actions">
+      <Button variant="secondary" onClick={() => setDialog({ item: row })}>
+        {products ? 'Modifier' : 'Renommer'}
+      </Button>
+      <Button variant="ghost" onClick={() => setDialog({ item: row, remove: true })}>
+        {products ? 'Archiver' : 'Supprimer'}
+      </Button>
+    </div>
+  );
+  const blocked =
+    !products && item && (item.activeCount > 0 || active.some((p) => p.categoryId === item.id));
+  return (
+    <Page title={products ? 'Produits' : 'Catégories'}>
+      <DataState sources={[cats, inventory]}>
+        <Button disabled={products && !categories.length} onClick={() => setDialog({})}>
+          Ajouter {noun}
+        </Button>
+        {!categories.length && (
+          <NoRows title="Aucune catégorie">Créez une catégorie pour y ranger vos produits.</NoRows>
+        )}
+        {products && categories.length > 0 && !active.length && (
+          <NoRows title="Aucun produit actif">
+            Ajoutez votre premier produit pour commencer les ventes.
+          </NoRows>
+        )}
+        {categories.map((c) => {
+          const rows = active.filter((p) => p.categoryId === c.id);
+          if (!products)
+            return (
+              <article className="panel page-head" key={c.id}>
+                <div>
+                  <h2>{c.name}</h2>
+                  <p>{c.activeCount ?? rows.length} produit(s) actif(s)</p>
+                </div>
+                {actions(c)}
+              </article>
+            );
+          if (!rows.length) return null;
+          return (
+            <article className="panel" key={c.id}>
+              <h2>{c.name}</h2>
+              <div className="scroll-table">
+                <table>
+                  <thead>
+                    <tr>
+                      {[
+                        'Nom',
+                        'Prix d’achat',
+                        'Prix de vente',
+                        'Bénéfice/unité',
+                        'Lot',
+                        'Bénéfice/lot',
+                        'Actions',
+                      ].map((h) => (
+                        <th key={h}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((p) => (
+                      <tr key={p.id}>
+                        <th>{p.name}</th>
+                        <td>{formatFCFA(p.costPrice)}</td>
+                        <td>{formatFCFA(p.sellingPrice)}</td>
+                        <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>
+                        <td>
+                          {p.bundleSize ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}` : '—'}
+                        </td>
+                        <td>
+                          {p.bundleSize
+                            ? formatFCFA(p.bundlePrice - p.bundleSize * p.costPrice)
+                            : '—'}
+                        </td>
+                        <td>{actions(p)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          );
+        })}
+      </DataState>
+      {dialog && (
+        <Modal
+          open
+          onClose={close}
+          title={
+            dialog.remove
+              ? products
+                ? 'Archiver le produit'
+                : 'Supprimer la catégorie'
+              : (item ? 'Modifier' : 'Ajouter') + ' ' + noun
+          }
+        >
+          {dialog.remove ? (
+            <>
+              <p>
+                {blocked
+                  ? 'Cette catégorie contient des produits actifs. Déplacez-les ou archivez-les avant de la supprimer.'
+                  : `Confirmer pour « ${item.name} » ? Les ventes passées ne seront pas modifiées.`}
+              </p>
+              <div className="actions">
+                <Button variant="secondary" onClick={close}>
+                  Annuler
+                </Button>
+                {!blocked && (
+                  <Button
+                    variant="danger"
+                    onClick={() =>
+                      submit(
+                        () =>
+                          products
+                            ? saveProduct(uid, item, {}, true)
+                            : removeCategory(uid, item.id),
+                        products ? 'Produit archivé' : 'Catégorie supprimée',
+                      )
+                    }
+                  >
+                    Confirmer
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : products ? (
+            <ProductForm
+              product={item}
+              categories={categories}
+              onSave={(fields) =>
+                submit(() => saveProduct(uid, item, fields), 'Produit enregistré')
+              }
+            />
+          ) : (
+            <CategoryForm
+              category={item}
+              onSave={(name) =>
+                submit(() => saveCategory(uid, item?.id, name), 'Catégorie enregistrée')
+              }
+            />
+          )}
+        </Modal>
+      )}
+    </Page>
+  );
+}

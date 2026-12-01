@@ -4,11 +4,13 @@ import { useAuth } from '../hooks/useAuth';
 import Button from './Button';
 import Modal from './Modal';
 import SyncIndicator from './SyncIndicator';
+import { pendingWrites } from '../services/syncService';
+import { shopError } from '../hooks/useShop';
 
 const NAV_ITEMS = [
   { to: '/ventes', label: 'Ventes du jour' },
   { to: '/produits', label: 'Produits' },
-  { to: '/categories', label: 'CatÃ©gories' },
+  { to: '/categories', label: 'Catégories' },
   { to: '/rapports', label: 'Rapports' },
 ];
 
@@ -21,6 +23,26 @@ export default function Layout() {
   const { signOut } = useAuth();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState(null);
+  const runWrite = (operation, message) => {
+    try {
+      const promise = pendingWrites.trackWrite(operation());
+      if (message) setNotice({ message: `${message} — en attente de synchronisation.` });
+      promise.then(
+        () => {
+          if (message)
+            setNotice((n) =>
+              n?.message === `${message} — en attente de synchronisation.` ? { message } : n,
+            );
+        },
+        (err) => setNotice({ error: true, message: shopError(err) }),
+      );
+      return true;
+    } catch (err) {
+      setNotice({ error: true, message: shopError(err) });
+      return false;
+    }
+  };
   const closeConfirm = useCallback(() => setConfirmOpen(false), []);
 
   const handleSignOut = async () => {
@@ -28,7 +50,7 @@ export default function Layout() {
     try {
       await signOut();
     } catch {
-      setError('La dÃ©connexion a Ã©chouÃ©. Veuillez rÃ©essayer.');
+      setError('La déconnexion a échoué. Veuillez réessayer.');
     }
   };
 
@@ -54,18 +76,33 @@ export default function Layout() {
             onClick={() => setConfirmOpen(true)}
             className="flex min-h-11 items-center rounded-lg px-4 py-2 text-left text-base font-semibold text-white hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            DÃ©connexion
+            Déconnexion
           </button>
         </div>
       </aside>
 
       <main className="min-w-0 flex-1 p-4 md:p-8">
-        <Outlet />
+        {notice && (
+          <div
+            role={notice.error ? 'alert' : 'status'}
+            className={'notice ' + (notice.error ? 'error' : '')}
+          >
+            {notice.message}{' '}
+            <button
+              type="button"
+              aria-label="Fermer la notification"
+              onClick={() => setNotice(null)}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <Outlet context={{ runWrite }} />
       </main>
 
       <Modal
         open={confirmOpen}
-        title="Se dÃ©connecter ?"
+        title="Se déconnecter ?"
         onClose={closeConfirm}
         footer={
           <>
@@ -73,14 +110,14 @@ export default function Layout() {
               Annuler
             </Button>
             <Button variant="danger" onClick={handleSignOut}>
-              Se dÃ©connecter
+              Se déconnecter
             </Button>
           </>
         }
       >
         <p>
-          Pour vous reconnecter, une connexion internet sera nÃ©cessaire. Si vous travaillez hors
-          ligne, restez connectÃ©e.
+          Pour vous reconnecter, une connexion internet sera nécessaire. Si vous travaillez hors
+          ligne, restez connectée.
         </p>
         {error && (
           <p role="alert" className="mt-3 font-semibold text-red-700">

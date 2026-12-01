@@ -5,7 +5,9 @@ import { AuthProvider } from './contexts/AuthContext';
 import { isFirebaseConfigured, missingFirebaseEnv } from './firebase/config';
 import ConfigErrorPage from './pages/ConfigErrorPage';
 import LoginPage from './pages/LoginPage';
-import PlaceholderPage from './pages/PlaceholderPage';
+import CatalogPage from './pages/CatalogPage';
+import SalesPage from './pages/SalesPage';
+import ReportsPage from './pages/ReportsPage';
 
 export default function App() {
   if (!isFirebaseConfigured) return <ConfigErrorPage missing={missingFirebaseEnv} />;
@@ -18,10 +20,10 @@ export default function App() {
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route index element={<Navigate to="/ventes" replace />} />
-              <Route path="ventes" element={<PlaceholderPage title="Ventes du jour" />} />
-              <Route path="produits" element={<PlaceholderPage title="Produits" />} />
-              <Route path="categories" element={<PlaceholderPage title="Catégories" />} />
-              <Route path="rapports" element={<PlaceholderPage title="Rapports" />} />
+              <Route path="ventes" element={<SalesPage />} />
+              <Route path="produits" element={<CatalogPage key="products" products />} />
+              <Route path="categories" element={<CatalogPage key="categories" />} />
+              <Route path="rapports" element={<ReportsPage />} />
               <Route path="*" element={<Navigate to="/ventes" replace />} />
             </Route>
           </Route>
