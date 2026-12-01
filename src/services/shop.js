@@ -26,7 +26,11 @@ export function subscribeRecords(uid, name, start, end, receive, fail) {
     target,
     { includeMetadataChanges: true },
     (snapshot) => {
-      pendingWrites.reportSnapshot(source, snapshot.metadata.hasPendingWrites);
+      pendingWrites.reportSnapshot(
+        source,
+        snapshot.metadata.hasPendingWrites,
+        snapshot.metadata.fromCache,
+      );
       receive(
         snapshot.docs.map((d) => ({ ...d.data(), id: d.id })),
         snapshot.metadata.fromCache,

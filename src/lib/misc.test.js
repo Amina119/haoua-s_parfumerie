@@ -9,11 +9,15 @@ describe('computeSyncState', () => {
   });
 
   it('is syncing when online with pending writes', () => {
-    expect(computeSyncState({ online: true, hasPendingWrites: true })).toBe('syncing');
+    expect(computeSyncState({ online: true, hasPendingWrites: true, source: 'server' })).toBe(
+      'syncing',
+    );
   });
 
   it('is synced when online without pending writes', () => {
-    expect(computeSyncState({ online: true, hasPendingWrites: false })).toBe('synced');
+    expect(computeSyncState({ online: true, hasPendingWrites: false, source: 'server' })).toBe(
+      'synced',
+    );
   });
 });
 

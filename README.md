@@ -5,7 +5,7 @@ savons à Yaoundé. Elle s'installe sur l'ordinateur portable de la propriétair
 de bureau et fonctionne sans internet ; les données se synchronisent automatiquement avec Firebase
 dès que la connexion revient.
 
-> Les quatre écrans métier sont disponibles. L’installation PWA et le démarrage de l’application sans réseau restent prévus en phase 6.
+> Version de production installable en application Windows depuis Chrome ou Edge, sans installer Node.js ni Firebase CLI sur l’ordinateur de la boutique.
 
 ## Utilisation
 
@@ -87,9 +87,18 @@ Hosting is already configured for the Vite output and React Router; do not rerun
 Run `npm run build`. If it succeeds, publish with `firebase deploy --only hosting --project haoua-s-parfumerie`.
 Open the Hosting URL printed by the CLI and refresh `/produits` to check direct navigation.
 
+## Installation sur l’ordinateur de la boutique
+
+1. Après publication, ouvrez https://haoua-s-parfumerie.web.app sur **son ordinateur**, dans Chrome ou Edge, en ligne et hors navigation privée. Connectez la propriétaire et attendez « Application prête à être ouverte hors ligne ».
+2. Cliquez sur l’icône d’installation dans la barre d’adresse, ou choisissez **Installer Haoua’s Parfumerie** dans le menu des applications du navigateur. Acceptez l’installation et épinglez l’application à la barre des tâches depuis le menu Démarrer.
+3. Ouvrez le catalogue et les périodes de rapport nécessaires pendant que l’ordinateur est connecté. Attendez la synchronisation, fermez l’application, coupez le Wi-Fi et relancez-la depuis Démarrer : sa fenêtre doit s’ouvrir sans barre d’adresse et afficher les produits déjà chargés.
+4. À la prochaine vente réelle hors ligne, vérifiez le total, puis réactivez le Wi-Fi et attendez « En ligne – synchronisé ». Ne supprimez pas les données du navigateur, surtout si des ventes attendent la synchronisation.
+
+Les nouveaux déploiements sont détectés en ligne à l’ouverture, au retour dans la fenêtre et périodiquement. L’application propose **Mettre à jour** sans recharger automatiquement une saisie en cours.
+
 ## Known limitations
 
 - The first login on a device requires internet.
 - Logging out while offline prevents logging back in until internet returns (the app warns before
   logging out).
-- `navigator.onLine` only reports whether a network is present, not whether Firebase is reachable.
+- « En ligne – synchronisé » requires a server-backed Firestore snapshot and no pending writes, not just a network connection. Cached snapshots show « Hors ligne – sera synchronisé »; before a snapshot arrives, the indicator shows « Vérification de la connexion… ». Firestore may take a moment to detect a lost connection.

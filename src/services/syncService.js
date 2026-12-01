@@ -9,15 +9,17 @@ import { db } from '../firebase';
  *  - snapshot metadata.hasPendingWrites reported by listeners.
  * @returns {{
  *   trackWrite: <T>(promise: Promise<T>) => Promise<T>,
- *   reportSnapshot: (sourceId: string, hasPendingWrites: boolean) => void,
- *   clearSnapshot: (sourceId: string) => void,
+ *   reportSnapshot: (sourceId: string|symbol, hasPendingWrites: boolean, fromCache: boolean) => void,
+ *   clearSnapshot: (sourceId: string|symbol) => void,
+ *   invalidateServerStatus: () => void,
+ *   snapshotSource: () => 'unknown'|'cache'|'server',
  *   hasPendingWrites: () => boolean,
  *   subscribe: (listener: () => void) => () => void,
  * }}
  */
 export function createPendingWritesTracker() {
   let inFlight = 0;
-  /** @type {Set<string>} */
+  const cachedSources = new Map();
   const pendingSnapshots = new Set();
   /** @type {Set<() => void>} */
   const listeners = new Set();
@@ -35,15 +37,25 @@ export function createPendingWritesTracker() {
       promise.then(done, done);
       return promise;
     },
-    reportSnapshot(sourceId, hasPending) {
+    reportSnapshot(sourceId, hasPending, fromCache) {
       const had = pendingSnapshots.has(sourceId);
-      if (hasPending === had) return;
+      if (hasPending === had && cachedSources.get(sourceId) === fromCache) return;
+      cachedSources.set(sourceId, fromCache);
       if (hasPending) pendingSnapshots.add(sourceId);
       else pendingSnapshots.delete(sourceId);
       notify();
     },
     clearSnapshot(sourceId) {
-      if (pendingSnapshots.delete(sourceId)) notify();
+      const hadPending = pendingSnapshots.delete(sourceId);
+      if (cachedSources.delete(sourceId) || hadPending) notify();
+    },
+    invalidateServerStatus() {
+      cachedSources.clear();
+      notify();
+    },
+    snapshotSource() {
+      if (!cachedSources.size) return 'unknown';
+      return [...cachedSources.values()].some(Boolean) ? 'cache' : 'server';
     },
     hasPendingWrites() {
       return inFlight > 0 || pendingSnapshots.size > 0;

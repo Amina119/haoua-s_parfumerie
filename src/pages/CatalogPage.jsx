@@ -219,60 +219,75 @@ export default function CatalogPage({ products = false }) {
         )}
         {categories.map((c) => {
           const rows = active.filter((p) => p.categoryId === c.id);
+          const count = c.activeCount ?? rows.length;
+          const heading = (
+            <div className="category-heading">
+              <h2>{c.name}</h2>
+              <span className="category-count">
+                {count} {count > 1 ? 'produits actifs' : 'produit actif'}
+              </span>
+            </div>
+          );
           if (!products)
             return (
               <article className="panel page-head" key={c.id}>
-                <div>
-                  <h2>{c.name}</h2>
-                  <p>{c.activeCount ?? rows.length} produit(s) actif(s)</p>
-                </div>
+                {heading}
                 {actions(c)}
               </article>
             );
-          if (!rows.length) return null;
           return (
             <article className="panel" key={c.id}>
-              <h2>{c.name}</h2>
-              <div className="scroll-table">
-                <table>
-                  <thead>
-                    <tr>
-                      {[
-                        'Nom',
-                        'Stock (unités)',
-                        'Prix d’achat',
-                        'Prix de vente',
-                        'Bénéfice/unité',
-                        'Lot',
-                        'Bénéfice/lot',
-                        'Actions',
-                      ].map((h) => (
-                        <th key={h}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((p) => (
-                      <tr key={p.id}>
-                        <th>{p.name}</th>
-                        <td>{p.stock ?? 'À renseigner'}</td>
-                        <td>{formatFCFA(p.costPrice)}</td>
-                        <td>{formatFCFA(p.sellingPrice)}</td>
-                        <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>
-                        <td>
-                          {p.bundleSize ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}` : '—'}
-                        </td>
-                        <td>
-                          {p.bundleSize
-                            ? formatFCFA(p.bundlePrice - p.bundleSize * p.costPrice)
-                            : '—'}
-                        </td>
-                        <td>{actions(p)}</td>
+              {heading}
+              {rows.length > 0 && (
+                <div className="scroll-table">
+                  <table aria-label={`Produits : ${c.name}`} className="catalog-table">
+                    <thead>
+                      <tr>
+                        {[
+                          'Nom',
+                          'Stock (unités)',
+                          'Prix d’achat',
+                          'Prix de vente',
+                          'Bénéfice/unité',
+                          'Lot',
+                          'Bénéfice/lot',
+                          'Actions',
+                        ].map((h) => (
+                          <th scope="col" key={h}>
+                            {h}
+                          </th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {rows.map((p) => (
+                        <tr key={p.id}>
+                          <th scope="row">{p.name}</th>
+                          <td>
+                            <span className="stock-tag" data-empty={p.stock === 0}>
+                              {p.stock ?? 'À renseigner'}
+                            </span>
+                          </td>
+                          <td>{formatFCFA(p.costPrice)}</td>
+                          <td>{formatFCFA(p.sellingPrice)}</td>
+                          <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>
+                          <td>
+                            {p.bundleSize
+                              ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}`
+                              : '—'}
+                          </td>
+                          <td>
+                            {p.bundleSize
+                              ? formatFCFA(p.bundlePrice - p.bundleSize * p.costPrice)
+                              : '—'}
+                          </td>
+                          <td>{actions(p)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </article>
           );
         })}

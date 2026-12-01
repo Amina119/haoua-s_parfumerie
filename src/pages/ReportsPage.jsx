@@ -143,18 +143,20 @@ export default function ReportsPage() {
               <article className="panel">
                 <h2>Ventes par produit</h2>
                 <div className="scroll-table">
-                  <table>
+                  <table aria-label="Ventes par produit">
                     <thead>
                       <tr>
                         {['Produit', 'Unités', 'Lots', 'Montant', 'Bénéfice'].map((h) => (
-                          <th key={h}>{h}</th>
+                          <th scope="col" key={h}>
+                            {h}
+                          </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {report.products.map((p) => (
                         <tr key={p.id}>
-                          <th>{p.name}</th>
+                          <th scope="row">{p.name}</th>
                           <td>{p.singles}</td>
                           <td>{p.packs}</td>
                           <td>{formatFCFA(p.amount)}</td>

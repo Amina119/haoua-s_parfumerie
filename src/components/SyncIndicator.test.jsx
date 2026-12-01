@@ -20,18 +20,23 @@ describe('SyncIndicator', () => {
   it('follows connectivity changes and pending writes', () => {
     setOnline(true);
     render(<SyncIndicator />);
+    expect(screen.getByRole('status')).toHaveTextContent('Vérification de la connexion');
+    act(() => pendingWrites.reportSnapshot('test', false, false));
     expect(screen.getByRole('status')).toHaveTextContent('En ligne – synchronisé');
 
+    act(() => pendingWrites.reportSnapshot('test', false, true));
+    expect(navigator.onLine).toBe(true);
+    expect(screen.getByRole('status')).toHaveTextContent('Hors ligne – sera synchronisé');
+    act(() => pendingWrites.reportSnapshot('test', false, false));
     act(() => setOnline(false));
     expect(screen.getByRole('status')).toHaveTextContent('Hors ligne – sera synchronisé');
 
-    act(() => {
-      setOnline(true);
-      pendingWrites.reportSnapshot('test', true);
-    });
+    act(() => setOnline(true));
+    expect(screen.getByRole('status')).toHaveTextContent('Vérification de la connexion');
+    act(() => pendingWrites.reportSnapshot('test', true, false));
     expect(screen.getByRole('status')).toHaveTextContent('Synchronisation…');
 
-    act(() => pendingWrites.reportSnapshot('test', false));
+    act(() => pendingWrites.reportSnapshot('test', false, false));
     expect(screen.getByRole('status')).toHaveTextContent('En ligne – synchronisé');
   });
 });

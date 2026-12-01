@@ -1,12 +1,14 @@
 import { useSyncStatus } from '../hooks/useSyncStatus';
 
 const DOT = {
+  checking: 'bg-gray-500',
   synced: 'bg-green-600',
   syncing: 'bg-blue-600 animate-pulse',
   offline: 'bg-orange-500',
 };
 
 const TEXT = {
+  checking: 'text-gray-700',
   synced: 'text-green-800',
   syncing: 'text-blue-800',
   offline: 'text-orange-800',

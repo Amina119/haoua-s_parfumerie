@@ -31,16 +31,18 @@ describe('createPendingWritesTracker', () => {
     const listener = vi.fn();
     tracker.subscribe(listener);
 
-    tracker.reportSnapshot('sales', true);
-    tracker.reportSnapshot('products', true);
-    tracker.reportSnapshot('sales', false);
+    tracker.reportSnapshot('sales', true, false);
+    tracker.reportSnapshot('products', true, true);
+    tracker.reportSnapshot('sales', false, false);
     expect(tracker.hasPendingWrites()).toBe(true);
+    expect(tracker.snapshotSource()).toBe('cache');
 
     tracker.clearSnapshot('products');
     expect(tracker.hasPendingWrites()).toBe(false);
+    expect(tracker.snapshotSource()).toBe('server');
     expect(listener).toHaveBeenCalledTimes(4);
 
-    tracker.reportSnapshot('sales', false);
+    tracker.reportSnapshot('sales', false, false);
     expect(listener).toHaveBeenCalledTimes(4);
   });
 });
