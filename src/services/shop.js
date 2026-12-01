@@ -58,6 +58,11 @@ export function saveProduct(uid, previous, fields, archived = false) {
   const batch = writeBatch(db);
   const ref = previous ? record(uid, 'products', previous.id) : doc(records(uid, 'products'));
   const values = { ...fields, archived, updatedAt: serverTimestamp() };
+  if ('stock' in fields) {
+    if (!Number.isSafeInteger(fields.stock) || fields.stock < 0)
+      throw new Error('Le stock doit être un nombre entier positif ou nul.');
+    if (previous && previous.stock != null) values.stock = increment(fields.stock);
+  }
   if (previous) batch.update(ref, values);
   else batch.set(ref, { ...values, createdAt: serverTimestamp() });
   const before = previous?.categoryId,
@@ -86,8 +91,19 @@ export function changeSale(uid, date, product, categoryName, sale, field, delta)
   )
     throw new Error('Modification de quantité invalide.');
   const ref = record(uid, 'sales', `${date}_${product.id}`);
+  const units = field === 'packs' ? (sale ?? product).bundleSize : 1;
+  if (!Number.isSafeInteger(product.stock))
+    throw new Error('Renseignez le stock actuel dans Produits avant de modifier les ventes.');
+  if (delta > 0 && product.stock < units) throw new Error('Stock insuffisant pour cette vente.');
+  const batch = writeBatch(db);
+  batch.update(record(uid,'products',product.id), {
+    stock:increment(-delta * units),lastSaleId:ref.id,updatedAt:serverTimestamp(),
+  });
   const change = { [field]: increment(delta), updatedAt: serverTimestamp() };
-  if (sale) return updateDoc(ref, change);
+  if (sale) {
+    batch.update(ref, change);
+    return batch.commit();
+  }
   const {
     name: productName,
     categoryId,
@@ -96,7 +112,7 @@ export function changeSale(uid, date, product, categoryName, sale, field, delta)
     bundleSize,
     bundlePrice,
   } = product;
-  return setDoc(
+  batch.set(
     ref,
     {
       date,
@@ -114,4 +130,5 @@ export function changeSale(uid, date, product, categoryName, sale, field, delta)
     },
     { merge: true },
   );
+  return batch.commit();
 }

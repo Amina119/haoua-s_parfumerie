@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState,useEffect } from 'react';
 import { BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useReport } from '../hooks/useShop';
-import { isValidBusinessDate, toBusinessDate } from '../lib/dates';
+import { formatBusinessDateLong,isValidBusinessDate, toBusinessDate } from '../lib/dates';
 import { reportRange } from '../lib/report';
 import { exportReport } from '../lib/workbook';
 import { summarize } from '../lib/pricing';
@@ -10,10 +10,19 @@ import { DataState, NoRows, Page, Totals } from '../components/ShopUI';
 import Button from '../components/Button';
 
 export default function ReportsPage() {
-  const today = toBusinessDate(),
+  const [today,setToday] = useState(toBusinessDate),
     [period, setPeriod] = useState('today'),
+    [offset,setOffset]=useState(0),
     [custom, setCustom] = useState([today, today]);
-  const [start, end] = period === 'custom' ? custom : reportRange(period, today);
+  useEffect(()=>{
+    const refresh=()=>setToday(toBusinessDate());
+    const clock=setInterval(refresh,60000);
+    window.addEventListener('focus',refresh);
+    return ()=>{clearInterval(clock);window.removeEventListener('focus',refresh)};
+  },[]);
+  const [weekStart]=reportRange('week',today), [monthStart]=reportRange('month',today);
+  const overview=useReport(weekStart<monthStart?weekStart:monthStart,today);
+  const [start, end] = period === 'custom' ? custom : reportRange(period, today,offset);
   const valid = isValidBusinessDate(start) && isValidBusinessDate(end) && start <= end;
   const sales = useReport(valid ? start : '', valid ? end : '');
   const report = summarize(sales.rows),
@@ -28,14 +37,21 @@ export default function ReportsPage() {
   }
   return (
     <Page title="Rapports">
+      <DataState sources={[overview]}>
+        <dl className="totals" aria-label="Chiffre d’affaires à ce jour">
+          {[[ 'Ventes de la semaine',weekStart],['Ventes du mois',monthStart]].map(([label,from])=><div key={label}>
+            <dt>{label}</dt><dd>{formatFCFA(summarize(overview.rows.filter(s=>s.date>=from)).totals.amount)}</dd>
+            <small>Depuis le {formatBusinessDateLong(from)}</small></div>)}
+        </dl>
+      </DataState>
       <div className="filters">
         <label>
           Période
-          <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <select value={period} onChange={(e) => {setPeriod(e.target.value);setOffset(0)}}>
             {[
               ['today', 'Aujourd’hui'],
-              ['week', 'Cette semaine'],
-              ['month', 'Ce mois'],
+              ['week', 'Par semaine'],
+              ['month', 'Par mois'],
               ['custom', 'Personnalisé'],
             ].map(([value, label]) => (
               <option key={value} value={value}>
@@ -44,6 +60,11 @@ export default function ReportsPage() {
             ))}
           </select>
         </label>
+        {(period==='week'||period==='month') && <>
+          <Button variant="secondary" onClick={()=>setOffset(n=>n-1)}>{period==='week'?'Semaine précédente':'Mois précédent'}</Button>
+          <Button variant="secondary" disabled={offset===0} onClick={()=>setOffset(n=>n+1)}>{period==='week'?'Semaine suivante':'Mois suivant'}</Button>
+          <p>Du {formatBusinessDateLong(start)} au {formatBusinessDateLong(end)}</p>
+        </>}
         {period === 'custom' && (
           <>
             <label>

@@ -24,7 +24,7 @@ service cloud.firestore {
         return now != was && d.activeCount == resource.data.activeCount + (now ? 1 : -1);
       }
       function validProduct(d) {
-        return d.keys().hasOnly(['name','categoryId','costPrice','sellingPrice','bundleSize','bundlePrice','archived','createdAt','updatedAt']) &&
+        return d.keys().hasOnly(['name','categoryId','costPrice','sellingPrice','bundleSize','bundlePrice','archived','createdAt','updatedAt','stock','lastSaleId']) &&
           name(d.name) && name(d.categoryId) && prices(d) && d.archived is bool && d.updatedAt == request.time;
       }
       function productCounts(d) {
@@ -39,20 +39,34 @@ service cloud.firestore {
           id == d.date + '_' + d.productId && name(d.productName) && name(d.categoryId) && name(d.categoryName) &&
           nat(d.singles) && nat(d.packs) && prices(d) && (d.packs == 0 || d.bundleSize != null) && d.updatedAt == request.time;
       }
+      function stockMatches(d, oldSingles, oldPacks) {
+        let p = product(d.productId);
+        let before = get(p).data;
+        let after = getAfter(p).data;
+        let units = (d.singles - oldSingles) + (d.packs - oldPacks) * (d.bundleSize == null ? 0 : d.bundleSize);
+        return nat(before.stock) && nat(after.stock) && units != 0 &&
+          after.stock == before.stock - units && after.lastSaleId == id &&
+          (!before.archived || units < 0);
+      }
       allow read: if owner() && collection in ['categories','products','sales'];
       allow create: if owner() && (
         (collection == 'categories' && request.resource.data.keys().hasOnly(['name','activeCount','createdAt']) &&
           name(request.resource.data.name) && request.resource.data.activeCount == 0 && nat(request.resource.data.activeCount) && request.resource.data.createdAt == request.time) ||
         (collection == 'products' && validProduct(request.resource.data) && request.resource.data.archived == false &&
-          request.resource.data.createdAt == request.time && countDelta(request.resource.data.categoryId,1)) ||
-        (collection == 'sales' && validSale(request.resource.data) && exists(product(request.resource.data.productId)))
+          nat(request.resource.data.stock) && request.resource.data.createdAt == request.time && countDelta(request.resource.data.categoryId,1)) ||
+        (collection == 'sales' && validSale(request.resource.data) && stockMatches(request.resource.data,0,0))
       );
       allow update: if owner() && (
         (collection == 'categories' && name(request.resource.data.name) && nat(request.resource.data.activeCount) &&
           (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']) ||
            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeCount','lastProduct']) && validCountChange(request.resource.data)))) ||
-        (collection == 'products' && validProduct(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt && productCounts(request.resource.data)) ||
-        (collection == 'sales' && validSale(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['singles','packs','updatedAt']))
+        (collection == 'products' && validProduct(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt &&
+          (nat(request.resource.data.get('stock',0))) &&
+          (productCounts(request.resource.data) || (resource.data.archived &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock','lastSaleId','updatedAt']) &&
+            request.resource.data.stock > resource.data.stock))) ||
+        (collection == 'sales' && validSale(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['singles','packs','updatedAt']) &&
+          stockMatches(request.resource.data,resource.data.singles,resource.data.packs))
       );
       allow delete: if owner() && collection == 'categories' && resource.data.activeCount == 0;
     }

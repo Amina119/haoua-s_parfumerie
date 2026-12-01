@@ -17,6 +17,7 @@ function ProductForm({ product, categories, onSave }) {
     sellingPrice: product?.sellingPrice ?? '',
     bundleSize: product?.bundleSize ?? '',
     bundlePrice: product?.bundlePrice ?? '',
+    stock: product?.stock == null ? '' : 0,
   }));
   const [error, setError] = useState('');
   const field = (key) => ({
@@ -42,7 +43,12 @@ function ProductForm({ product, categories, onSave }) {
           );
           return;
         }
-        onSave({ name: form.name.trim(), categoryId: form.categoryId, ...prices });
+        const stock=price('stock');
+        if(!Number.isSafeInteger(stock) || stock<0){
+          setError('Saisissez un nombre entier d’unités en stock (zéro est accepté).');
+          return;
+        }
+        onSave({ name: form.name.trim(), categoryId: form.categoryId, ...prices, stock });
       }}
     >
       <label>
@@ -60,6 +66,9 @@ function ProductForm({ product, categories, onSave }) {
         </select>
       </label>
       <div className="field-grid">
+        <label>{product?.stock == null ? 'Stock actuel (unités)' : `Réapprovisionnement (unités à ajouter au stock de ${product.stock})`}
+          <input required type="number" step="1" min="0" {...field('stock')}/>
+        </label>
         {[
           ['costPrice', 'Prix d’achat (FCFA)', 0],
           ['sellingPrice', 'Prix de vente (FCFA)', 0],
@@ -187,6 +196,7 @@ export default function CatalogPage({ products = false }) {
                     <tr>
                       {[
                         'Nom',
+                        'Stock (unités)',
                         'Prix d’achat',
                         'Prix de vente',
                         'Bénéfice/unité',
@@ -202,6 +212,7 @@ export default function CatalogPage({ products = false }) {
                     {rows.map((p) => (
                       <tr key={p.id}>
                         <th>{p.name}</th>
+                        <td>{p.stock ?? 'À renseigner'}</td>
                         <td>{formatFCFA(p.costPrice)}</td>
                         <td>{formatFCFA(p.sellingPrice)}</td>
                         <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>

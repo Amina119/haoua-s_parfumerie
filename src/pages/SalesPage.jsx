@@ -71,16 +71,21 @@ export default function SalesPage() {
                             {product.archived ? ' (archivé)' : ''}
                           </h3>
                           <span>{formatFCFA(prices.sellingPrice)} / unité</span>
+                          <p>{product.stock == null ? 'Stock à renseigner dans Produits' : `Stock disponible : ${product.stock} unité(s)`}</p>
                         </div>
                         <Counter
                           label="Unités"
                           value={sale?.singles ?? 0}
+                          disabled={product.stock == null}
+                          cannotAdd={product.stock < 1 || product.archived}
                           onChange={(d) => adjust('singles', d)}
                         />
                         {prices.bundleSize && (
                           <Counter
                             label={`Lots (${prices.bundleSize} pour ${formatFCFA(prices.bundlePrice)})`}
                             value={sale?.packs ?? 0}
+                            disabled={product.stock == null}
+                            cannotAdd={product.stock < prices.bundleSize || product.archived}
                             onChange={(d) => adjust('packs', d)}
                           />
                         )}

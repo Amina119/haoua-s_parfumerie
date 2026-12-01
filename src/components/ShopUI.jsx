@@ -54,7 +54,7 @@ export function Totals({ totals, daily = false }) {
     </dl>
   );
 }
-export function Counter({ label, value, onChange, disabled = false }) {
+export function Counter({ label, value, onChange, disabled = false, cannotAdd = false }) {
   return (
     <div className="counter" role="group" aria-label={label}>
       <span>{label}</span>
@@ -70,7 +70,7 @@ export function Counter({ label, value, onChange, disabled = false }) {
       <button
         type="button"
         aria-label={`Augmenter : ${label}`}
-        disabled={disabled}
+        disabled={disabled || cannotAdd}
         onClick={() => onChange(1)}
       >
         +
