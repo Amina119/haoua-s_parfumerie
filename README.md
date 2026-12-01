@@ -75,6 +75,12 @@ Review and deploy the owner-scoped rules with `firebase deploy --only firestore:
 | `npm run format`     | Prettier (write)            |
 | `npm run build`      | Production build to `dist/` |
 
+## Firebase Hosting
+
+Hosting is already configured for the Vite output and React Router; do not rerun `firebase init hosting`.
+Run `npm run build`. If it succeeds, publish with `firebase deploy --only hosting --project haoua-s-parfumerie`.
+Open the Hosting URL printed by the CLI and refresh `/produits` to check direct navigation.
+
 ## Known limitations
 
 - The first login on a device requires internet.

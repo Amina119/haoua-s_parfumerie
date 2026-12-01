@@ -1,3 +1,5 @@
 {
-  "projects": { "default": "haoua-s-parfumerie" }
+  "projects": {
+    "default": "haoua-s-parfumerie"
+  }
 }
