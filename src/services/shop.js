@@ -22,6 +22,7 @@ export function subscribeRecords(uid, name, start, end, receive, fail) {
   const target =
     name === 'sales' ? query(base, where('date', '>=', start), where('date', '<=', end)) : base;
   const source = Symbol(name);
+  let rows, lastCached;
   const stop = onSnapshot(
     target,
     { includeMetadataChanges: true },
@@ -31,10 +32,19 @@ export function subscribeRecords(uid, name, start, end, receive, fail) {
         snapshot.metadata.hasPendingWrites,
         snapshot.metadata.fromCache,
       );
-      receive(
-        snapshot.docs.map((d) => ({ ...d.data(), id: d.id })),
-        snapshot.metadata.fromCache,
-      );
+      const cached = snapshot.metadata.fromCache;
+      const changes = rows && snapshot.docChanges();
+      if (!rows) {
+        rows = snapshot.docs.map((d) => ({ ...d.data(), id: d.id }));
+      } else if (changes.length) {
+        rows = rows.slice();
+        for (const { type, doc, oldIndex, newIndex } of changes) {
+          if (type !== 'added') rows.splice(oldIndex, 1);
+          if (type !== 'removed') rows.splice(newIndex, 0, { ...doc.data(), id: doc.id });
+        }
+      } else if (lastCached === cached) return;
+      lastCached = cached;
+      receive(rows, cached);
     },
     (error) => {
       pendingWrites.clearSnapshot(source);

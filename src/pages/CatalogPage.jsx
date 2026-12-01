@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories, useProducts } from '../hooks/useShop';
@@ -228,25 +228,8 @@ function CategoryForm({ category, onSave }) {
   );
 }
 
-export default function CatalogPage({ products = false }) {
-  const cats = useCategories(),
-    inventory = useProducts();
-  const {
-      user: { uid },
-    } = useAuth(),
-    { runWrite } = useOutletContext();
-  const [dialog, setDialog] = useState(null);
-  const close = useCallback(() => setDialog(null), []);
-  const categories = [...cats.rows].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  const active = inventory.rows
-    .filter((p) => !p.archived)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  const noun = products ? 'un produit' : 'une catégorie',
-    item = dialog?.item;
-  const submit = (fn, message) => {
-    if (runWrite(fn, message)) close();
-  };
-  const actions = (row) => (
+function CatalogActions({ row, products, setDialog }) {
+  return (
     <div className="actions">
       <Button variant="secondary" onClick={() => setDialog({ item: row })}>
         {products ? 'Modifier' : 'Renommer'}
@@ -256,8 +239,63 @@ export default function CatalogPage({ products = false }) {
       </Button>
     </div>
   );
-  const blocked =
-    !products && item && (item.activeCount > 0 || active.some((p) => p.categoryId === item.id));
+}
+
+const ProductRow = memo(function ProductRow({ p, setDialog }) {
+  return (
+    <tr>
+      <th scope="row">
+        <span className="product-identity">
+          {p.photo && <img className="product-photo" src={p.photo} alt="" loading="lazy" />}
+          {p.name}
+        </span>
+      </th>
+      <td>
+        <span className="stock-tag" data-empty={p.stock === 0}>
+          {p.stock ?? 'À renseigner'}
+        </span>
+      </td>
+      <td>{formatFCFA(p.costPrice)}</td>
+      <td>{formatFCFA(p.sellingPrice)}</td>
+      <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>
+      <td>{p.bundleSize ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}` : '—'}</td>
+      <td>{p.bundleSize ? formatFCFA(p.bundlePrice - p.bundleSize * p.costPrice) : '—'}</td>
+      <td>
+        <CatalogActions row={p} products setDialog={setDialog} />
+      </td>
+    </tr>
+  );
+});
+
+export default function CatalogPage({ products = false }) {
+  const cats = useCategories(),
+    inventory = useProducts();
+  const {
+      user: { uid },
+    } = useAuth(),
+    { runWrite } = useOutletContext();
+  const [dialog, setDialog] = useState(null);
+  const close = useCallback(() => setDialog(null), []);
+  const categories = useMemo(
+    () => [...cats.rows].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    [cats.rows],
+  );
+  const grouped = useMemo(() => {
+    const groups = new Map();
+    for (const product of inventory.rows) {
+      if (product.archived) continue;
+      if (!groups.has(product.categoryId)) groups.set(product.categoryId, []);
+      groups.get(product.categoryId).push(product);
+    }
+    for (const group of groups.values()) group.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    return groups;
+  }, [inventory.rows]);
+  const noun = products ? 'un produit' : 'une catégorie',
+    item = dialog?.item;
+  const submit = (fn, message) => {
+    if (runWrite(fn, message)) close();
+  };
+  const blocked = !products && item && (item.activeCount > 0 || grouped.has(item.id));
   return (
     <Page title={products ? 'Produits' : 'Catégories'}>
       <DataState sources={[cats, inventory]}>
@@ -274,13 +312,13 @@ export default function CatalogPage({ products = false }) {
         {!categories.length && (
           <NoRows title="Aucune catégorie">Créez une catégorie pour y ranger vos produits.</NoRows>
         )}
-        {products && categories.length > 0 && !active.length && (
+        {products && categories.length > 0 && !grouped.size && (
           <NoRows title="Aucun produit actif">
             Ajoutez votre premier produit pour commencer les ventes.
           </NoRows>
         )}
         {categories.map((c) => {
-          const rows = active.filter((p) => p.categoryId === c.id);
+          const rows = grouped.get(c.id) ?? [];
           const count = c.activeCount ?? rows.length;
           const heading = (
             <div className="category-heading">
@@ -294,7 +332,7 @@ export default function CatalogPage({ products = false }) {
             return (
               <article className="panel page-head" key={c.id}>
                 {heading}
-                {actions(c)}
+                <CatalogActions row={c} products={false} setDialog={setDialog} />
               </article>
             );
           return (
@@ -323,40 +361,7 @@ export default function CatalogPage({ products = false }) {
                     </thead>
                     <tbody>
                       {rows.map((p) => (
-                        <tr key={p.id}>
-                          <th scope="row">
-                            <span className="product-identity">
-                              {p.photo && (
-                                <img
-                                  className="product-photo"
-                                  src={p.photo}
-                                  alt=""
-                                  loading="lazy"
-                                />
-                              )}
-                              {p.name}
-                            </span>
-                          </th>
-                          <td>
-                            <span className="stock-tag" data-empty={p.stock === 0}>
-                              {p.stock ?? 'À renseigner'}
-                            </span>
-                          </td>
-                          <td>{formatFCFA(p.costPrice)}</td>
-                          <td>{formatFCFA(p.sellingPrice)}</td>
-                          <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>
-                          <td>
-                            {p.bundleSize
-                              ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}`
-                              : '—'}
-                          </td>
-                          <td>
-                            {p.bundleSize
-                              ? formatFCFA(p.bundlePrice - p.bundleSize * p.costPrice)
-                              : '—'}
-                          </td>
-                          <td>{actions(p)}</td>
-                        </tr>
+                        <ProductRow key={p.id} p={p} setDialog={setDialog} />
                       ))}
                     </tbody>
                   </table>
