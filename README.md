@@ -96,6 +96,7 @@ Open the Hosting URL printed by the CLI and refresh `/produits` to check direct 
 4. À la prochaine vente réelle hors ligne, vérifiez le total, puis réactivez le Wi-Fi et attendez « En ligne – synchronisé ». Ne supprimez pas les données du navigateur, surtout si des ventes attendent la synchronisation.
 
 Les nouveaux déploiements sont détectés en ligne à l’ouverture, au retour dans la fenêtre et périodiquement. L’application propose **Mettre à jour** sans recharger automatiquement une saisie en cours.
+Pour lancer la recherche vous-même, cliquez sur **Vérifier les mises à jour** en haut de l’application. Si une version est disponible, terminez votre saisie, puis cliquez sur **Mettre à jour**.
 
 ## Known limitations
 
