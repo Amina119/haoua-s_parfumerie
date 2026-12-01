@@ -16,7 +16,139 @@ html {
 }
 
 body {
-  @apply bg-gray-50 text-base text-gray-900 antialiased;
+  @apply text-base antialiased;
+  background: #faf7f3;
+  color: #322834;
+}
+
+.eyebrow,
+.collection-note,
+.wordmark small {
+  font:
+    700 0.75rem/1.5 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.eyebrow {
+  color: #87536b;
+}
+.login-stage {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 4rem);
+  background: radial-gradient(ellipse at 18% 22%, #eedce1, transparent 58%), #f7f2eb;
+}
+.login-card {
+  width: min(100%, 57rem);
+  display: grid;
+  grid-template-columns: 0.94fr 1.06fr;
+  border: 1px solid #e6d9d4;
+  border-radius: 1.75rem;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 24px 80px -24px #50233b42;
+}
+.login-brand,
+.boutique-sidebar {
+  background:
+    radial-gradient(ellipse at top left, #82445b 0, transparent 65%),
+    linear-gradient(155deg, #552239, #32192e);
+  color: #fff4e6;
+}
+.login-brand {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 2.5rem 1rem;
+  text-align: center;
+}
+.login-brand .eyebrow,
+.collection-note {
+  color: #eed0b7;
+}
+.login-brand h1,
+.wordmark,
+.shop h1,
+.login-form-panel h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.login-brand h1 {
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+  margin: 1.1rem 0;
+}
+.login-brand h1 span {
+  display: block;
+  font-style: italic;
+  font-size: 0.73em;
+  letter-spacing: -0.025em;
+}
+.perfume-art {
+  width: min(100%, 18rem);
+  height: auto;
+  margin: 0.5rem auto;
+}
+.login-form-panel {
+  padding: clamp(1.5rem, 4.4vw, 4rem);
+  align-self: center;
+}
+.login-form-panel h2 {
+  font-size: 2.5rem;
+  color: #502039;
+  line-height: 1.2;
+  margin: 0.4rem 0;
+}
+.login-form-panel input {
+  border-color: #a89aa2;
+}
+.boutique-shell {
+  background: linear-gradient(160deg, #f3e8e4, transparent 21rem), #faf7f3;
+}
+.boutique-sidebar {
+  overflow-y: auto;
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 2rem;
+  line-height: 1.1;
+  padding: 0.6rem 0 1.4rem;
+  border-bottom: 1px solid #ffffff36;
+}
+.wordmark small {
+  display: block;
+  color: #ecd1b9;
+  font-size: 0.67rem;
+}
+.brand-seal {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  color: #eac8a7;
+  flex: none;
+}
+.boutique-sidebar nav a {
+  gap: 0.75rem;
+}
+.boutique-sidebar nav a[aria-current='page'] {
+  box-shadow: inset 4px 0 #bd805c;
+  background: #fff3e7;
+  color: #552239;
+}
+.shop {
+  max-width: 90rem;
+  margin-inline: auto;
+}
+.shop > header {
+  border-bottom: 1px solid #ddcfc9;
+  padding: 0 0 1rem;
 }
 
 .shop,
@@ -36,7 +168,10 @@ body {
   @apply justify-between;
 }
 .shop h1 {
-  @apply text-3xl font-bold text-brand-800;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: #532337;
 }
 .shop h2 {
   @apply text-xl font-bold;
@@ -46,7 +181,29 @@ body {
 }
 .panel,
 .totals {
-  @apply rounded-xl border border-gray-200 bg-white p-4;
+  @apply rounded-2xl border bg-white p-4;
+  border-color: #e4d8d1;
+  box-shadow: 0 4px 16px -10px #512e4266;
+}
+.panel h2 {
+  color: #58283e;
+}
+.filters,
+.empty-panel {
+  border: 1px solid #e4d8d1;
+  background: #fffdfb;
+  border-radius: 1rem;
+}
+.filters {
+  padding: 1rem;
+  align-items: end;
+}
+.empty-panel {
+  background: radial-gradient(ellipse at top, #f9ede6, transparent 72%), #fffcf8;
+}
+.empty-panel .brand-seal {
+  color: #8f4c65;
+  background: #fff8f1;
 }
 .shop label,
 .shop-form label {
@@ -63,10 +220,22 @@ body {
   @apply grid gap-3 sm:grid-cols-2;
 }
 .totals {
-  @apply bg-brand-800 text-white sm:grid-cols-3;
+  @apply text-white sm:grid-cols-3;
+  background: linear-gradient(110deg, #542039, #72374d);
+  border-color: #643049;
+  font-variant-numeric: tabular-nums;
+}
+.totals[aria-label='Chiffre d’affaires à ce jour'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  background: #fffaf4;
+  color: #552239;
+  border-color: #dfcdc0;
+}
+.totals dt {
+  font-weight: 600;
 }
 .totals dd {
-  @apply text-xl font-bold;
+  @apply text-2xl font-bold;
 }
 .daily {
   @apply sticky bottom-0 z-10 shadow-lg;
@@ -80,6 +249,22 @@ body {
 .shop td,
 .shop th {
   @apply border-b border-gray-200 px-2 py-3;
+}
+.shop thead {
+  background: #f7efeb;
+  color: #63394a;
+}
+.shop td,
+.counter strong {
+  font-variant-numeric: tabular-nums;
+}
+.shop tbody tr:hover {
+  background: #fffbf6;
+}
+.shop :is(input, select, button):focus-visible,
+.shop-form :is(input, select):focus-visible {
+  outline: 3px solid #a55077;
+  outline-offset: 2px;
 }
 .notice {
   @apply my-2 rounded-lg bg-amber-50 p-3 text-amber-950;
@@ -101,4 +286,58 @@ body {
 }
 .counter button {
   @apply h-11 w-11 rounded-lg bg-brand-700 text-xl font-bold text-white disabled:bg-gray-300 disabled:text-gray-600;
+}
+@media (max-width: 767px) {
+  .login-card {
+    grid-template-columns: 1fr;
+    max-width: 29rem;
+  }
+  .login-brand {
+    position: relative;
+    display: block;
+    text-align: left;
+    padding: 1.4rem;
+    overflow: hidden;
+  }
+  .login-brand h1 {
+    margin: 0.5rem 0;
+  }
+  .login-brand .perfume-art {
+    position: absolute;
+    width: 37%;
+    right: 0.3rem;
+    bottom: 0;
+  }
+  .login-brand .collection-note {
+    font-size: 0.6rem;
+  }
+  .wordmark {
+    padding: 0.2rem 0 0.7rem;
+    font-size: 1.6rem;
+  }
+  .boutique-sidebar nav ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .boutique-sidebar nav a {
+    padding-inline: 0.6rem;
+  }
+  .boutique-sidebar nav + div {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .daily {
+    gap: 0.25rem;
+    padding: 0.65rem 0.85rem;
+  }
+  .daily > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .daily dd {
+    font-size: 1.1rem;
+  }
 }

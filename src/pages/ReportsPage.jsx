@@ -125,11 +125,17 @@ export default function ReportsPage() {
                 <div style={{ height: 260 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={report.days}>
-                      <CartesianGrid strokeDasharray="3 3" />
+                      <CartesianGrid vertical={false} stroke="#e9ddd6" strokeDasharray="3 5" />
                       <XAxis dataKey="date" />
                       <YAxis width={75} />
                       <Tooltip formatter={(v) => [formatFCFA(Number(v)), 'Ventes']} />
-                      <Bar dataKey="amount" fill="#86205c" isAnimationActive={false} />
+                      <Bar
+                        dataKey="amount"
+                        fill="#84445e"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={60}
+                        isAnimationActive={false}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

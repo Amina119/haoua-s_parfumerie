@@ -5,7 +5,10 @@ export function Page({ title, action, children }) {
   return (
     <section className="shop">
       <header className="page-head">
-        <h1>{title}</h1>
+        <div>
+          <p className="eyebrow">Espace boutique</p>
+          <h1>{title}</h1>
+        </div>
         {action}
       </header>
       {children}

@@ -4,14 +4,15 @@ import { useAuth } from '../hooks/useAuth';
 import Button from './Button';
 import Modal from './Modal';
 import SyncIndicator from './SyncIndicator';
+import ShopIcon from './ShopIcon';
 import { pendingWrites } from '../services/syncService';
 import { shopError } from '../hooks/useShop';
 
 const NAV_ITEMS = [
-  { to: '/ventes', label: 'Ventes du jour' },
-  { to: '/produits', label: 'Produits' },
-  { to: '/categories', label: 'Catégories' },
-  { to: '/rapports', label: 'Rapports' },
+  { to: '/ventes', label: 'Ventes du jour', icon: 'sales' },
+  { to: '/produits', label: 'Produits', icon: 'bottle' },
+  { to: '/categories', label: 'Catégories', icon: 'categories' },
+  { to: '/rapports', label: 'Rapports', icon: 'reports' },
 ];
 
 const navClass = ({ isActive }) =>
@@ -55,14 +56,22 @@ export default function Layout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 md:flex-row">
-      <aside className="flex shrink-0 flex-col gap-4 bg-brand-800 p-4 text-white md:sticky md:top-0 md:h-screen md:w-64">
-        <p className="text-xl font-bold leading-tight">Haoua&apos;s Parfumerie</p>
+    <div className="boutique-shell flex min-h-screen flex-col md:flex-row">
+      <aside className="boutique-sidebar flex shrink-0 flex-col gap-4 p-4 text-white md:sticky md:top-0 md:h-screen md:w-64">
+        <p className="wordmark">
+          <span className="brand-seal">
+            <ShopIcon />
+          </span>
+          <span>
+            Haoua&apos;s <small>Parfumerie</small>
+          </span>
+        </p>
         <nav aria-label="Navigation principale">
           <ul className="flex flex-wrap gap-1 md:flex-col">
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} className={navClass}>
+                  <ShopIcon name={item.icon} />
                   {item.label}
                 </NavLink>
               </li>

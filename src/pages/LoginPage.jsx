@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import Button from '../components/Button';
+import PerfumeIllustration from '../components/PerfumeIllustration';
 import FullScreenLoader from '../components/FullScreenLoader';
 import { useAuth } from '../hooks/useAuth';
 import { authErrorMessage } from '../lib/authErrors';
@@ -39,48 +40,59 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-brand-50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
-        <h1 className="text-2xl font-bold text-brand-800">Haoua&apos;s Parfumerie</h1>
-        <p className="mt-1 text-base text-gray-700">Connectez-vous pour continuer.</p>
+    <main className="login-stage">
+      <div className="login-card">
+        <header className="login-brand">
+          <span className="eyebrow">Yaoundé · Cameroun</span>
+          <h1>
+            Haoua&apos;s <span>Parfumerie</span>
+          </h1>
+          <PerfumeIllustration />
+          <p className="collection-note">Parfums · Huiles · Savons</p>
+        </header>
+        <div className="login-form-panel">
+          <p className="eyebrow">Espace boutique</p>
+          <h2>Connexion</h2>
+          <p className="mt-1 text-base text-gray-700">Connectez-vous pour continuer.</p>
 
-        <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
-          <label className="block text-base font-semibold text-gray-900">
-            Adresse e-mail
-            <input
-              type="email"
-              autoComplete="username"
-              className={inputClass}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={submitting}
-            />
-          </label>
-          <label className="block text-base font-semibold text-gray-900">
-            Mot de passe
-            <input
-              type="password"
-              autoComplete="current-password"
-              className={inputClass}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={submitting}
-            />
-          </label>
+          <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+            <label className="block text-base font-semibold text-gray-900">
+              Adresse e-mail
+              <input
+                type="email"
+                autoComplete="username"
+                className={inputClass}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={submitting}
+              />
+            </label>
+            <label className="block text-base font-semibold text-gray-900">
+              Mot de passe
+              <input
+                type="password"
+                autoComplete="current-password"
+                className={inputClass}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={submitting}
+              />
+            </label>
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 p-3 text-base font-semibold text-red-800"
-            >
-              {error}
-            </p>
-          )}
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg bg-red-50 p-3 text-base font-semibold text-red-800"
+              >
+                {error}
+              </p>
+            )}
 
-          <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? 'Connexionâ€¦' : 'Se connecter'}
-          </Button>
-        </form>
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? 'Connexion…' : 'Se connecter'}
+            </Button>
+          </form>
+        </div>
       </div>
     </main>
   );
