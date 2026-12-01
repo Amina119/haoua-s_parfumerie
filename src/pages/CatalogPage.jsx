@@ -7,6 +7,7 @@ import { validPrices } from '../lib/pricing';
 import { formatFCFA } from '../lib/format';
 import { Page, DataState, NoRows } from '../components/ShopUI';
 import Modal from '../components/Modal';
+import ProductImport from '../components/ProductImport';
 import Button from '../components/Button';
 
 function ProductForm({ product, categories, onSave }) {
@@ -198,9 +199,16 @@ export default function CatalogPage({ products = false }) {
   return (
     <Page title={products ? 'Produits' : 'Catégories'}>
       <DataState sources={[cats, inventory]}>
-        <Button disabled={products && !categories.length} onClick={() => setDialog({})}>
-          Ajouter {noun}
-        </Button>
+        <div className="actions">
+          <Button disabled={products && !categories.length} onClick={() => setDialog({})}>
+            Ajouter {noun}
+          </Button>
+          {products && (
+            <Button variant="secondary" onClick={() => setDialog({ importing: true })}>
+              Importer depuis Excel
+            </Button>
+          )}
+        </div>
         {!categories.length && (
           <NoRows title="Aucune catégorie">Créez une catégorie pour y ranger vos produits.</NoRows>
         )}
@@ -269,7 +277,16 @@ export default function CatalogPage({ products = false }) {
           );
         })}
       </DataState>
-      {dialog && (
+      {dialog?.importing && (
+        <ProductImport
+          uid={uid}
+          categories={categories}
+          products={inventory.rows}
+          runWrite={runWrite}
+          onClose={close}
+        />
+      )}
+      {dialog && !dialog.importing && (
         <Modal
           open
           onClose={close}

@@ -75,6 +75,12 @@ Review and deploy the owner-scoped rules with `firebase deploy --only firestore:
 | `npm run format`     | Prettier (write)            |
 | `npm run build`      | Production build to `dist/` |
 
+## Importer des produits depuis Excel
+
+Dans **Produits → Importer depuis Excel**, téléchargez le [modèle Excel](./public/modele-produits.xlsx). Remplissez l’onglet **Produits** ; les exemples de l’onglet **Instructions** ne sont jamais importés. Utilisez des catégories existantes, un stock en unités et des prix entiers en FCFA, sans formule. Pour un produit sans lot, laissez les deux dernières cases vides.
+
+Choisissez votre fichier `.xlsx` (500 lignes de données, 2 Mo maximum), vérifiez l’aperçu puis confirmez. Toute erreur de validation bloque le fichier entier. Un produit actif du même nom dans la même catégorie n’est jamais écrasé. Chaque produit et le compteur de sa catégorie sont enregistrés ensemble ; hors ligne, ils attendent la synchronisation. Si le serveur refuse certaines lignes, seules ces lignes sont à reprendre.
+
 ## Firebase Hosting
 
 Hosting is already configured for the Vite output and React Router; do not rerun `firebase init hosting`.
