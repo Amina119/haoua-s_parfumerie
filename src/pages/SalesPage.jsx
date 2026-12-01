@@ -66,7 +66,15 @@ export default function SalesPage() {
                     return (
                       <div key={product.id} className="sale-row">
                         <div>
-                          <h3>
+                          <h3 className="product-identity">
+                            {product.photo && (
+                              <img
+                                className="product-photo"
+                                src={product.photo}
+                                loading="lazy"
+                                alt=""
+                              />
+                            )}
                             {name}
                             {product.archived ? ' (archivé)' : ''}
                           </h3>

@@ -24,7 +24,9 @@ service cloud.firestore {
         return now != was && d.activeCount == resource.data.activeCount + (now ? 1 : -1);
       }
       function validProduct(d) {
-        return d.keys().hasOnly(['name','categoryId','costPrice','sellingPrice','bundleSize','bundlePrice','archived','createdAt','updatedAt','stock','lastSaleId']) &&
+        let photo = d.get('photo', null);
+        return d.keys().hasOnly(['name','categoryId','costPrice','sellingPrice','bundleSize','bundlePrice','archived','createdAt','updatedAt','stock','lastSaleId','photo']) &&
+          (photo == null || (photo is string && photo.size() <= 98304 && photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*'))) &&
           name(d.name) && name(d.categoryId) && prices(d) && d.archived is bool && d.updatedAt == request.time;
       }
       function productCounts(d) {

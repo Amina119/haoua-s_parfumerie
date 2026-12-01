@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useCategories, useProducts } from '../hooks/useShop';
 import { saveCategory, removeCategory, saveProduct } from '../services/shop';
 import { validPrices } from '../lib/pricing';
+import { makeProductPhoto } from '../lib/productPhoto';
 import { formatFCFA } from '../lib/format';
 import { Page, DataState, NoRows } from '../components/ShopUI';
 import Modal from '../components/Modal';
@@ -21,6 +22,23 @@ function ProductForm({ product, categories, onSave }) {
     stock: product?.stock == null ? '' : 0,
   }));
   const [error, setError] = useState('');
+  const [photo, setPhoto] = useState(product?.photo ?? null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  async function selectPhoto(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+    setPhotoBusy(true);
+    setPhotoError('');
+    try {
+      setPhoto(await makeProductPhoto(file));
+    } catch (err) {
+      setPhotoError(err.message);
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
   const field = (key) => ({
     name: key,
     value: form[key],
@@ -43,6 +61,7 @@ function ProductForm({ product, categories, onSave }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
+        if (photoBusy || photoError) return;
         const element = e.currentTarget;
         const invalid = (key, message) => {
           setError(message);
@@ -77,7 +96,14 @@ function ProductForm({ product, categories, onSave }) {
             'Pour vendre en lot, indiquez au moins 2 unités et un prix entier supérieur à 0. Sinon, laissez les deux champs du lot vides.',
           );
         }
-        onSave({ name: form.name.trim(), categoryId: form.categoryId, ...prices, stock });
+        const change = photo !== (product?.photo ?? null) ? { photo } : {};
+        onSave({
+          name: form.name.trim(),
+          categoryId: form.categoryId,
+          ...prices,
+          stock,
+          ...change,
+        });
       }}
     >
       <label>
@@ -119,6 +145,40 @@ function ProductForm({ product, categories, onSave }) {
           </label>
         ))}
       </div>
+      <label>
+        Photo du produit (facultatif)
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={photoBusy}
+          onChange={selectPhoto}
+        />
+      </label>
+      <small>JPG, PNG ou WebP · 10 Mo maximum. Seule la photo réduite est conservée.</small>
+      {photoBusy && <p role="status">Préparation de la photo…</p>}
+      {photoError && (
+        <div role="alert" className="notice error">
+          {photoError}{' '}
+          <Button variant="ghost" onClick={() => setPhotoError('')}>
+            Ignorer ce fichier
+          </Button>
+        </div>
+      )}
+      {photo && (
+        <div className="actions">
+          <img className="product-photo preview" src={photo} alt="Aperçu de la photo du produit" />
+          <Button
+            variant="secondary"
+            disabled={photoBusy}
+            onClick={() => {
+              setPhoto(null);
+              setPhotoError('');
+            }}
+          >
+            Retirer la photo
+          </Button>
+        </div>
+      )}
       {valid && (
         <div className="notice">
           Bénéfice/unité : {formatFCFA(prices.sellingPrice - prices.costPrice)}
@@ -140,7 +200,9 @@ function ProductForm({ product, categories, onSave }) {
           {error}
         </p>
       )}
-      <Button type="submit">Enregistrer</Button>
+      <Button type="submit" disabled={photoBusy || !!photoError}>
+        Enregistrer
+      </Button>
     </form>
   );
 }
@@ -262,7 +324,19 @@ export default function CatalogPage({ products = false }) {
                     <tbody>
                       {rows.map((p) => (
                         <tr key={p.id}>
-                          <th scope="row">{p.name}</th>
+                          <th scope="row">
+                            <span className="product-identity">
+                              {p.photo && (
+                                <img
+                                  className="product-photo"
+                                  src={p.photo}
+                                  alt=""
+                                  loading="lazy"
+                                />
+                              )}
+                              {p.name}
+                            </span>
+                          </th>
                           <td>
                             <span className="stock-tag" data-empty={p.stock === 0}>
                               {p.stock ?? 'À renseigner'}

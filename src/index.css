@@ -250,6 +250,24 @@ body {
   gap: 0.65rem;
   flex-wrap: wrap;
 }
+.product-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.product-photo {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  object-fit: contain;
+  background: white;
+  border: 1px solid #e4d8d1;
+  border-radius: 0.65rem;
+}
+.product-photo.preview {
+  width: 5rem;
+  height: 5rem;
+}
 .category-count,
 .stock-tag {
   display: inline-block;

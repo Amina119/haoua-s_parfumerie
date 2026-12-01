@@ -53,6 +53,15 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     };
     await saveProduct(uid, null, fields);
     const product = { ...fields, id: (await getDocs(docs('products'))).docs[0].id };
+    const ref = doc(docs('products'), product.id);
+    const photo = 'data:image/jpeg;base64,/9j/2Q==';
+    await updateDoc(ref, { photo, updatedAt: serverTimestamp() });
+    expect((await get('products', product.id)).photo).toBe(photo);
+    for (const invalid of ['https://example.invalid/photo.jpg', photo + 'a'.repeat(98304)]) {
+      await expect(
+        updateDoc(ref, { photo: invalid, updatedAt: serverTimestamp() }),
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+    }
     await expect(removeCategory(uid, categoryId)).rejects.toMatchObject({
       code: 'permission-denied',
     });
@@ -75,6 +84,8 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     expect(sale).toMatchObject({ packs: 1, singles: 1, sellingPrice: 350 });
     await changeSale(uid, day, { ...product, stock: 0 }, 'Savons', sale, 'packs', -1);
     expect((await get('products', product.id)).stock).toBe(3);
+    await updateDoc(ref, { photo: null, updatedAt: serverTimestamp() });
+    expect((await get('products', product.id)).photo).toBeNull();
     await expect(
       updateDoc(doc(docs('sales'), id), { sellingPrice: 500, updatedAt: serverTimestamp() }),
     ).rejects.toMatchObject({

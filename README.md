@@ -11,6 +11,7 @@ dès que la connexion revient.
 
 1. **Catégories** : créez une catégorie. Une catégorie contenant des produits actifs ne peut pas être supprimée.
 2. **Produits** : saisissez les prix en FCFA et, éventuellement, la quantité et le prix du lot. Archiver retire un produit du catalogue actif sans effacer ses ventes.
+   Une photo facultative (JPG, PNG ou WebP, 10 Mo maximum) peut être ajoutée, remplacée ou retirée via **Modifier**. La vignette est réduite sur l’appareil, visible dans le catalogue et les ventes, et synchronisée avec le produit même après une saisie hors ligne. Le fichier original n’est pas envoyé.
 3. **Ventes du jour** : choisissez la date, puis utilisez les compteurs d’unités et de lots. Le pied de page inclut tous les produits, même quand la recherche filtre la liste.
 4. **Rapports** : choisissez une période et exportez les résultats Excel (onglets Résumé et Détail). Un rapport hors ligne ne couvre que les données présentes dans le cache du navigateur.
 
