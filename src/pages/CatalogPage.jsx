@@ -21,8 +21,12 @@ function ProductForm({ product, categories, onSave }) {
   }));
   const [error, setError] = useState('');
   const field = (key) => ({
+    name: key,
     value: form[key],
-    onChange: (e) => setForm({ ...form, [key]: e.target.value }),
+    onChange: (e) => {
+      setError('');
+      setForm({ ...form, [key]: e.target.value });
+    },
   });
   const price = (key) => (form[key] === '' ? null : Number(form[key]));
   const prices = {
@@ -35,18 +39,42 @@ function ProductForm({ product, categories, onSave }) {
   return (
     <form
       className="shop-form"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        if (!form.name.trim() || !categories.some((c) => c.id === form.categoryId) || !valid) {
-          setError(
-            'Vérifiez le nom, la catégorie et les prix. Pour un lot, indiquez la quantité et le prix.',
-          );
+        const element = e.currentTarget;
+        const invalid = (key, message) => {
+          setError(message);
+          element.elements.namedItem(key)?.focus();
+        };
+        if (!form.name.trim()) return invalid('name', 'Saisissez le nom du produit.');
+        if (!categories.some((c) => c.id === form.categoryId))
+          return invalid('categoryId', 'Choisissez une catégorie.');
+        const stock = price('stock');
+        if (!Number.isSafeInteger(stock) || stock < 0) {
+          invalid('stock', 'Saisissez le stock en unités entières (0 si le produit est épuisé).');
           return;
         }
-        const stock=price('stock');
-        if(!Number.isSafeInteger(stock) || stock<0){
-          setError('Saisissez un nombre entier d’unités en stock (zéro est accepté).');
-          return;
+        for (const [key, label] of [
+          ['costPrice', 'prix d’achat'],
+          ['sellingPrice', 'prix de vente'],
+        ]) {
+          if (!Number.isSafeInteger(prices[key]) || prices[key] < 0)
+            return invalid(key, `Saisissez le ${label} en FCFA entiers (0 ou plus).`);
+        }
+        for (const key of ['bundleSize', 'bundlePrice']) {
+          if (element.elements.namedItem(key).validity.badInput)
+            return invalid(key, 'Saisissez un nombre entier pour le lot.');
+        }
+        if (!valid) {
+          const key =
+            Number.isSafeInteger(prices.bundleSize) && prices.bundleSize >= 2
+              ? 'bundlePrice'
+              : 'bundleSize';
+          return invalid(
+            key,
+            'Pour vendre en lot, indiquez au moins 2 unités et un prix entier supérieur à 0. Sinon, laissez les deux champs du lot vides.',
+          );
         }
         onSave({ name: form.name.trim(), categoryId: form.categoryId, ...prices, stock });
       }}
@@ -66,14 +94,17 @@ function ProductForm({ product, categories, onSave }) {
         </select>
       </label>
       <div className="field-grid">
-        <label>{product?.stock == null ? 'Stock actuel (unités)' : `Réapprovisionnement (unités à ajouter au stock de ${product.stock})`}
-          <input required type="number" step="1" min="0" {...field('stock')}/>
+        <label>
+          {product?.stock == null
+            ? 'Stock actuel (unités)'
+            : `Réapprovisionnement (unités à ajouter au stock de ${product.stock})`}
+          <input required type="number" step="1" min="0" {...field('stock')} />
         </label>
         {[
           ['costPrice', 'Prix d’achat (FCFA)', 0],
           ['sellingPrice', 'Prix de vente (FCFA)', 0],
           ['bundleSize', 'Unités par lot (facultatif)', 2],
-          ['bundlePrice', 'Prix du lot (FCFA)', 1],
+          ['bundlePrice', 'Prix du lot (FCFA, facultatif)', 1],
         ].map(([key, label, min]) => (
           <label key={key}>
             {label}
@@ -103,7 +134,11 @@ function ProductForm({ product, categories, onSave }) {
           ) : null}
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
       <Button type="submit">Enregistrer</Button>
     </form>
   );

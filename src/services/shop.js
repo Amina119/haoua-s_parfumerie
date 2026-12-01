@@ -96,8 +96,10 @@ export function changeSale(uid, date, product, categoryName, sale, field, delta)
     throw new Error('Renseignez le stock actuel dans Produits avant de modifier les ventes.');
   if (delta > 0 && product.stock < units) throw new Error('Stock insuffisant pour cette vente.');
   const batch = writeBatch(db);
-  batch.update(record(uid,'products',product.id), {
-    stock:increment(-delta * units),lastSaleId:ref.id,updatedAt:serverTimestamp(),
+  batch.update(record(uid, 'products', product.id), {
+    stock: increment(-delta * units),
+    lastSaleId: ref.id,
+    updatedAt: serverTimestamp(),
   });
   const change = { [field]: increment(delta), updatedAt: serverTimestamp() };
   if (sale) {

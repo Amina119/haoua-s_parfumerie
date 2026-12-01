@@ -9,6 +9,7 @@ const fixtures = vi.hoisted(() => {
     categoryId: 'c',
     sellingPrice: 600,
     costPrice: 200,
+    stock: 3,
     bundleSize: null,
     bundlePrice: null,
   };
@@ -25,6 +26,22 @@ const fixtures = vi.hoisted(() => {
     bundlePrice: 1000,
   };
   return { product, sale };
+});
+
+it('blocks an oversize historic lot but permits a single sale and a lot return', () => {
+  fixtures.product.stock = 2;
+  try {
+    render(<SalesPage />);
+    expect(screen.getByRole('button', { name: 'Augmenter : Unités' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Augmenter : Lots (3 pour 1 000 FCFA)' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Diminuer : Lots (3 pour 1 000 FCFA)' }),
+    ).toBeEnabled();
+  } finally {
+    fixtures.product.stock = 3;
+  }
 });
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { uid: 'owner' } }) }));
 vi.mock('../hooks/useShop', () => ({

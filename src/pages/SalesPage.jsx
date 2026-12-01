@@ -71,7 +71,11 @@ export default function SalesPage() {
                             {product.archived ? ' (archivé)' : ''}
                           </h3>
                           <span>{formatFCFA(prices.sellingPrice)} / unité</span>
-                          <p>{product.stock == null ? 'Stock à renseigner dans Produits' : `Stock disponible : ${product.stock} unité(s)`}</p>
+                          <p>
+                            {product.stock == null
+                              ? 'Stock à renseigner dans Produits'
+                              : `Stock disponible : ${product.stock} unité(s)`}
+                          </p>
                         </div>
                         <Counter
                           label="Unités"

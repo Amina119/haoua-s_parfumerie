@@ -14,6 +14,10 @@ dès que la connexion revient.
 3. **Ventes du jour** : choisissez la date, puis utilisez les compteurs d’unités et de lots. Le pied de page inclut tous les produits, même quand la recherche filtre la liste.
 4. **Rapports** : choisissez une période et exportez les résultats Excel (onglets Résumé et Détail). Un rapport hors ligne ne couvre que les données présentes dans le cache du navigateur.
 
+Le stock est compté en **unités**. À la création (ou à la première modification d’un ancien produit), indiquez le nombre réellement disponible, sans soustraire à nouveau les ventes passées. Ensuite, le champ « Réapprovisionnement » ajoute les unités reçues. Une vente retire une unité ou le nombre d’unités du lot ; annuler une vente les remet en stock. La vente et le stock sont synchronisés ensemble. Si deux appareils hors ligne vendent les dernières unités, le serveur refuse la modification excédentaire à la reconnexion.
+
+**Rapports** affiche ensemble le chiffre d’affaires de la semaine (depuis lundi) et du mois (depuis le 1er), en heure de Douala. Sélectionnez « Par semaine » ou « Par mois » puis « précédente » ou « précédent » pour consulter et exporter les périodes clôturées.
+
 Les collections `categories`, `products` et `sales` sont isolées sous `users/{uid}`. Un lot atomique met à jour le produit et le compteur de sa catégorie. Les ventes (`{date}_{productId}`) conservent leurs prix et libellés historiques ; les changements de quantités utilisent des incréments Firestore. Un conflit refusé par le serveur est signalé, et Firestore annule la modification locale.
 
 ## Tech stack

@@ -44,6 +44,7 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     const categoryId = (await getDocs(docs('categories'))).docs[0].id;
     const fields = {
       name: 'Savon',
+      stock: 4,
       categoryId,
       costPrice: 250,
       sellingPrice: 350,
@@ -65,9 +66,15 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     expect(queued.data()).toMatchObject({ singles: 1, packs: 1 });
     await enableNetwork(db);
     await Promise.all([first, second]);
-    await saveProduct(uid, product, { ...fields, sellingPrice: 500 });
+    expect((await get('products', product.id)).stock).toBe(0);
+    await expect(
+      changeSale(uid, day, product, 'Savons', { ...fields, singles: 1, packs: 1 }, 'singles', 1),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await saveProduct(uid, product, { ...fields, stock: 0, sellingPrice: 500 });
     const sale = await get('sales', id);
     expect(sale).toMatchObject({ packs: 1, singles: 1, sellingPrice: 350 });
+    await changeSale(uid, day, { ...product, stock: 0 }, 'Savons', sale, 'packs', -1);
+    expect((await get('products', product.id)).stock).toBe(3);
     await expect(
       updateDoc(doc(docs('sales'), id), { sellingPrice: 500, updatedAt: serverTimestamp() }),
     ).rejects.toMatchObject({
