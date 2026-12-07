@@ -241,13 +241,58 @@ function CatalogActions({ row, products, setDialog }) {
   );
 }
 
+function Profit({ value }) {
+  return (
+    <span className="profit" data-loss={value < 0}>
+      {formatFCFA(value)}
+    </span>
+  );
+}
+
+function CatalogSummary({ categories, grouped }) {
+  let count = 0,
+    units = 0,
+    empty = 0,
+    value = 0;
+  for (const rows of grouped.values())
+    for (const p of rows) {
+      count++;
+      units += p.stock ?? 0;
+      if (p.stock === 0) empty++;
+      value += (p.stock ?? 0) * (p.costPrice ?? 0);
+    }
+  const stats = [
+    ['Catégories', categories.length],
+    ['Produits actifs', count],
+    ['Unités en stock', units.toLocaleString('fr-FR')],
+    ['Produits épuisés', empty],
+    ['Valeur du stock (achat)', formatFCFA(value)],
+  ];
+  return (
+    <dl className="catalog-summary" aria-label="Résumé du catalogue">
+      {stats.map(([label, v]) => (
+        <div key={label} data-alert={label === 'Produits épuisés' && empty > 0}>
+          <dt>{label}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 const ProductRow = memo(function ProductRow({ p, setDialog }) {
   return (
     <tr>
       <th scope="row">
         <span className="product-identity">
-          {p.photo && <img className="product-photo" src={p.photo} alt="" loading="lazy" />}
-          {p.name}
+          {p.photo ? (
+            <img className="product-photo" src={p.photo} alt="" loading="lazy" />
+          ) : (
+            <span className="product-photo placeholder" aria-hidden="true">
+              {p.name.trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+          <span className="product-name">{p.name}</span>
         </span>
       </th>
       <td>
@@ -257,9 +302,13 @@ const ProductRow = memo(function ProductRow({ p, setDialog }) {
       </td>
       <td>{formatFCFA(p.costPrice)}</td>
       <td>{formatFCFA(p.sellingPrice)}</td>
-      <td>{formatFCFA(p.sellingPrice - p.costPrice)}</td>
+      <td>
+        <Profit value={p.sellingPrice - p.costPrice} />
+      </td>
       <td>{p.bundleSize ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}` : '—'}</td>
-      <td>{p.bundleSize ? formatFCFA(p.bundlePrice - p.bundleSize * p.costPrice) : '—'}</td>
+      <td>
+        {p.bundleSize ? <Profit value={p.bundlePrice - p.bundleSize * p.costPrice} /> : '—'}
+      </td>
       <td>
         <CatalogActions row={p} products setDialog={setDialog} />
       </td>
@@ -299,7 +348,10 @@ export default function CatalogPage({ products = false }) {
   return (
     <Page title={products ? 'Produits' : 'Catégories'}>
       <DataState sources={[cats, inventory]}>
-        <div className="actions">
+        {products && categories.length > 0 && grouped.size > 0 && (
+          <CatalogSummary categories={categories} grouped={grouped} />
+        )}
+        <div className="actions catalog-toolbar">
           <Button disabled={products && !categories.length} onClick={() => setDialog({})}>
             Ajouter {noun}
           </Button>
@@ -317,11 +369,15 @@ export default function CatalogPage({ products = false }) {
             Ajoutez votre premier produit pour commencer les ventes.
           </NoRows>
         )}
+        <div className={products ? 'catalog-sections' : 'category-grid'}>
         {categories.map((c) => {
           const rows = grouped.get(c.id) ?? [];
           const count = c.activeCount ?? rows.length;
           const heading = (
             <div className="category-heading">
+              <span className="category-monogram" aria-hidden="true">
+                {c.name.trim().charAt(0).toUpperCase()}
+              </span>
               <h2>{c.name}</h2>
               <span className="category-count">
                 {count} {count > 1 ? 'produits actifs' : 'produit actif'}
@@ -330,13 +386,13 @@ export default function CatalogPage({ products = false }) {
           );
           if (!products)
             return (
-              <article className="panel page-head" key={c.id}>
+              <article className="panel category-card" key={c.id}>
                 {heading}
                 <CatalogActions row={c} products={false} setDialog={setDialog} />
               </article>
             );
           return (
-            <article className="panel" key={c.id}>
+            <article className="panel catalog-section" key={c.id}>
               {heading}
               {rows.length > 0 && (
                 <div className="scroll-table">
@@ -370,6 +426,7 @@ export default function CatalogPage({ products = false }) {
             </article>
           );
         })}
+        </div>
       </DataState>
       {dialog?.importing && (
         <ProductImport
