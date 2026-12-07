@@ -32,7 +32,7 @@ export default function Modal({ open, title, onClose, children, footer }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2b1424]/55 p-4 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -43,10 +43,10 @@ export default function Modal({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white shadow-xl focus:outline-none"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl ring-1 ring-[#e4d8d1] focus:outline-none"
       >
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 id={titleId} className="text-xl font-bold text-gray-900">
+        <div className="flex items-center justify-between border-b border-[#efe4de] bg-gradient-to-r from-[#fbf3ee] to-white px-6 py-4">
+          <h2 id={titleId} className="font-serif text-xl font-bold text-[#532337]">
             {title}
           </h2>
           <button

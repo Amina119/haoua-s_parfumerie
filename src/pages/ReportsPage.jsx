@@ -6,7 +6,7 @@ import { reportRange } from '../lib/report';
 import { exportReport } from '../lib/workbook';
 import { summarize } from '../lib/pricing';
 import { formatFCFA } from '../lib/format';
-import { DataState, NoRows, Page, Totals } from '../components/ShopUI';
+import { DataState, NoRows, Page, Profit, Totals } from '../components/ShopUI';
 import Button from '../components/Button';
 
 export default function ReportsPage() {
@@ -42,7 +42,7 @@ export default function ReportsPage() {
   return (
     <Page title="Rapports">
       <DataState sources={[overview]}>
-        <dl className="totals" aria-label="Chiffre d’affaires à ce jour">
+        <dl className="totals overview" aria-label="Chiffre d’affaires à ce jour">
           {[
             ['Ventes de la semaine', weekStart],
             ['Ventes du mois', monthStart],
@@ -91,7 +91,7 @@ export default function ReportsPage() {
             >
               {period === 'week' ? 'Semaine suivante' : 'Mois suivant'}
             </Button>
-            <p>
+            <p className="range-label">
               Du {formatBusinessDateLong(start)} au {formatBusinessDateLong(end)}
             </p>
           </>
@@ -110,7 +110,9 @@ export default function ReportsPage() {
         )}
       </div>
       {!valid ? (
-        <p role="alert">Choisissez deux dates valides, dans l’ordre chronologique.</p>
+        <p role="alert" className="notice error">
+          Choisissez deux dates valides, dans l’ordre chronologique.
+        </p>
       ) : (
         <DataState sources={[sales]}>
           <Totals totals={report.totals} />
@@ -125,13 +127,37 @@ export default function ReportsPage() {
                 <div style={{ height: 260 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={report.days}>
-                      <CartesianGrid vertical={false} stroke="#e9ddd6" strokeDasharray="3 5" />
-                      <XAxis dataKey="date" />
-                      <YAxis width={75} />
-                      <Tooltip formatter={(v) => [formatFCFA(Number(v)), 'Ventes']} />
+                      <defs>
+                        <linearGradient id="bar-fill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#9b5672" />
+                          <stop offset="100%" stopColor="#5e2741" />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid vertical={false} stroke="#efe4de" strokeDasharray="3 5" />
+                      <XAxis
+                        dataKey="date"
+                        tickLine={false}
+                        axisLine={{ stroke: '#e4d8d1' }}
+                        tick={{ fill: '#7a5a68', fontSize: 12 }}
+                      />
+                      <YAxis
+                        width={75}
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fill: '#7a5a68', fontSize: 12 }}
+                      />
+                      <Tooltip
+                        cursor={{ fill: '#f7ece6' }}
+                        contentStyle={{
+                          borderRadius: 12,
+                          border: '1px solid #e4d8d1',
+                          boxShadow: '0 10px 24px -14px #512e4299',
+                        }}
+                        formatter={(v) => [formatFCFA(Number(v)), 'Ventes']}
+                      />
                       <Bar
                         dataKey="amount"
-                        fill="#84445e"
+                        fill="url(#bar-fill)"
                         radius={[6, 6, 0, 0]}
                         maxBarSize={60}
                         isAnimationActive={false}
@@ -156,19 +182,29 @@ export default function ReportsPage() {
                     <tbody>
                       {report.products.map((p) => (
                         <tr key={p.id}>
-                          <th scope="row">{p.name}</th>
+                          <th scope="row">
+                            <span className="product-name">{p.name}</span>
+                          </th>
                           <td>{p.singles}</td>
                           <td>{p.packs}</td>
                           <td>{formatFCFA(p.amount)}</td>
-                          <td>{formatFCFA(p.profit)}</td>
+                          <td>
+                            <Profit value={p.profit} />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               </article>
-              <Button onClick={download}>Exporter en Excel</Button>
-              {error && <p role="alert">{error}</p>}
+              <div className="actions catalog-toolbar">
+                <Button onClick={download}>Exporter en Excel</Button>
+              </div>
+              {error && (
+                <p role="alert" className="notice error">
+                  {error}
+                </p>
+              )}
             </>
           )}
         </DataState>

@@ -1,13 +1,14 @@
 import EmptyState from './EmptyState';
 import { formatFCFA } from '../lib/format';
 
-export function Page({ title, action, children }) {
+export function Page({ title, subtitle, action, children }) {
   return (
     <section className="shop">
       <header className="page-head">
         <div>
           <p className="eyebrow">Espace boutique</p>
           <h1>{title}</h1>
+          {subtitle && <p className="page-subtitle">{subtitle}</p>}
         </div>
         {action}
       </header>
@@ -15,6 +16,34 @@ export function Page({ title, action, children }) {
     </section>
   );
 }
+const initial = (name) => name.trim().charAt(0).toUpperCase();
+
+export function Monogram({ name }) {
+  return (
+    <span className="category-monogram" aria-hidden="true">
+      {initial(name)}
+    </span>
+  );
+}
+
+export function ProductThumb({ product }) {
+  return product.photo ? (
+    <img className="product-photo" src={product.photo} alt="" loading="lazy" />
+  ) : (
+    <span className="product-photo placeholder" aria-hidden="true">
+      {initial(product.name)}
+    </span>
+  );
+}
+
+export function Profit({ value }) {
+  return (
+    <span className="profit" data-loss={value < 0}>
+      {formatFCFA(value)}
+    </span>
+  );
+}
+
 export function DataState({ sources, children }) {
   const error = sources.find((s) => s.error)?.error;
   if (error)

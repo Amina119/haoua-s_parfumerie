@@ -6,7 +6,16 @@ import { changeSale } from '../services/shop';
 import { isValidBusinessDate, toBusinessDate } from '../lib/dates';
 import { saleTotals, summarize } from '../lib/pricing';
 import { formatFCFA } from '../lib/format';
-import { Page, DataState, NoRows, Counter, Totals } from '../components/ShopUI';
+import { formatBusinessDateLong } from '../lib/dates';
+import {
+  Page,
+  DataState,
+  NoRows,
+  Counter,
+  Totals,
+  Monogram,
+  ProductThumb,
+} from '../components/ShopUI';
 
 export default function SalesPage() {
   const [date, setDate] = useState(toBusinessDate),
@@ -32,7 +41,10 @@ export default function SalesPage() {
     groups.set(category, group);
   }
   return (
-    <Page title="Ventes du jour">
+    <Page
+      title="Ventes du jour"
+      subtitle={isValidBusinessDate(date) ? formatBusinessDateLong(date) : null}
+    >
       <div className="filters">
         <label>
           Date des ventes
@@ -44,7 +56,9 @@ export default function SalesPage() {
         </label>
       </div>
       {!isValidBusinessDate(date) ? (
-        <p role="alert">Choisissez une date valide.</p>
+        <p role="alert" className="notice error">
+          Choisissez une date valide.
+        </p>
       ) : (
         <DataState sources={[cats, inventory, sales]}>
           {!groups.size && (
@@ -55,8 +69,14 @@ export default function SalesPage() {
           {[...groups]
             .sort(([a], [b]) => a.localeCompare(b, 'fr'))
             .map(([category, rows]) => (
-              <article key={category} className="panel">
-                <h2>{category}</h2>
+              <article key={category} className="panel catalog-section">
+                <div className="category-heading">
+                  <Monogram name={category} />
+                  <h2>{category}</h2>
+                  <span className="category-count">
+                    {rows.length} {rows.length > 1 ? 'produits' : 'produit'}
+                  </span>
+                </div>
                 {rows
                   .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
                   .map(({ product, sale, name }) => {
@@ -64,26 +84,29 @@ export default function SalesPage() {
                     const adjust = (field, delta) =>
                       runWrite(() => changeSale(uid, date, product, category, sale, field, delta));
                     return (
-                      <div key={product.id} className="sale-row">
-                        <div>
-                          <h3 className="product-identity">
-                            {product.photo && (
-                              <img
-                                className="product-photo"
-                                src={product.photo}
-                                loading="lazy"
-                                alt=""
-                              />
-                            )}
-                            {name}
-                            {product.archived ? ' (archivé)' : ''}
-                          </h3>
-                          <span>{formatFCFA(prices.sellingPrice)} / unité</span>
-                          <p>
-                            {product.stock == null
-                              ? 'Stock à renseigner dans Produits'
-                              : `Stock disponible : ${product.stock} unité(s)`}
-                          </p>
+                      <div key={product.id} className="sale-row" data-sold={!!sale}>
+                        <div className="sale-product">
+                          <ProductThumb product={{ ...product, name }} />
+                          <div>
+                            <h3>
+                              {name}
+                              {product.archived ? ' (archivé)' : ''}
+                            </h3>
+                            <div className="sale-meta">
+                              <span className="price-chip">
+                                {formatFCFA(prices.sellingPrice)} / unité
+                              </span>
+                              <span
+                                className="stock-tag"
+                                data-empty={product.stock === 0}
+                                data-unknown={product.stock == null}
+                              >
+                                {product.stock == null
+                                  ? 'Stock à renseigner dans Produits'
+                                  : `Stock disponible : ${product.stock} unité(s)`}
+                              </span>
+                            </div>
+                          </div>
                         </div>
                         <Counter
                           label="Unités"
@@ -101,7 +124,7 @@ export default function SalesPage() {
                             onChange={(d) => adjust('packs', d)}
                           />
                         )}
-                        <strong>
+                        <strong className="subtotal">
                           Sous-total : {formatFCFA(sale ? saleTotals(sale).amount : 0)}
                         </strong>
                       </div>

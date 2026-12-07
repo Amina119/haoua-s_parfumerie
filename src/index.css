@@ -195,8 +195,24 @@ body {
   border-radius: 1rem;
 }
 .filters {
-  padding: 1rem;
+  padding: 1rem 1.1rem;
   align-items: end;
+  box-shadow: 0 6px 18px -16px #512e4280;
+}
+.filters label {
+  flex: 1 1 13rem;
+  font-size: 0.9rem;
+}
+.page-subtitle {
+  margin-top: 0.25rem;
+  color: #87536b;
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.05rem;
+}
+.range-label {
+  font-weight: 600;
+  color: #6b3a51;
 }
 .empty-panel {
   background: radial-gradient(ellipse at top, #f9ede6, transparent 72%), #fffcf8;
@@ -213,7 +229,19 @@ body {
 .shop select,
 .shop-form input,
 .shop-form select {
-  @apply min-h-11 w-full rounded-lg border border-gray-400 bg-white px-3 py-2 font-normal;
+  @apply min-h-11 w-full rounded-xl border bg-white px-3 py-2 font-normal;
+  border-color: #cdb8ad;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.shop :is(input, select):hover,
+.shop-form :is(input, select):hover {
+  border-color: #a8889a;
+}
+.shop label,
+.shop-form label {
+  color: #4a2c3b;
 }
 .field-grid,
 .totals {
@@ -231,14 +259,72 @@ body {
   color: #552239;
   border-color: #dfcdc0;
 }
+.totals {
+  background:
+    radial-gradient(ellipse at top right, #9b5672 0, transparent 60%),
+    linear-gradient(115deg, #4d1d33, #72374d);
+  box-shadow: 0 14px 34px -20px #4d1d33cc;
+}
+.totals > div {
+  padding: 0.25rem 0.5rem;
+}
+.totals > div + div {
+  border-left: 1px solid #ffffff26;
+}
 .totals dt {
-  font-weight: 600;
+  font:
+    700 0.72rem/1.4 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #f1d4bd;
 }
 .totals dd {
   @apply text-2xl font-bold;
+  font-family: Georgia, 'Times New Roman', serif;
+  margin-top: 0.2rem;
+}
+.totals.overview > div {
+  position: relative;
+  padding: 1rem 1.1rem;
+  border: 1px solid #ead9cd;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #fff, #fff6ee);
+}
+.totals.overview {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 0.75rem;
+}
+.totals.overview > div + div {
+  border-left: 1px solid #ead9cd;
+}
+.totals.overview dt {
+  color: #87536b;
+}
+.totals.overview dd {
+  color: #532337;
+  font-size: 1.85rem;
+}
+.totals.overview small {
+  color: #8a6b78;
 }
 .daily {
-  @apply sticky bottom-0 z-10 shadow-lg;
+  @apply sticky bottom-0 z-10;
+  backdrop-filter: blur(6px);
+}
+@media (max-width: 639px) {
+  .totals > div + div {
+    border-left: 0;
+    border-top: 1px solid #ffffff26;
+    padding-top: 0.5rem;
+  }
+  .totals.overview > div + div {
+    border-left: 1px solid #ead9cd;
+    border-top: 1px solid #ead9cd;
+  }
 }
 .scroll-table {
   @apply mt-4 overflow-x-auto rounded-xl border;
@@ -314,8 +400,16 @@ body {
   @apply border-b border-gray-200 px-2 py-3;
 }
 .shop thead {
-  background: #66334b;
-  color: white;
+  background: #f7ece6;
+  color: #5b2a41;
+}
+.shop thead th {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid #e4d1c7;
 }
 .shop td,
 .counter strong {
@@ -330,25 +424,110 @@ body {
   outline-offset: 2px;
 }
 .notice {
-  @apply my-2 rounded-lg bg-amber-50 p-3 text-amber-950;
+  @apply my-2 rounded-xl bg-amber-50 p-3 text-amber-950;
+  border-left: 4px solid #e0a23b;
 }
 .notice.error {
   @apply bg-red-50 text-red-900;
+  border-left-color: #c0392b;
 }
 .notice button {
   @apply min-h-11 min-w-11;
 }
 .sale-row {
-  @apply justify-between border-t border-gray-200 py-3;
+  @apply justify-between py-3;
+  border-top: 1px solid #f0e4dd;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.9rem;
+  transition: background-color 0.15s ease;
+}
+.sale-row:first-of-type {
+  border-top: 0;
+}
+.sale-row:hover {
+  background: #fffaf6;
+}
+.sale-row[data-sold='true'] {
+  background: linear-gradient(90deg, #fdf2f8, transparent 70%);
+  box-shadow: inset 3px 0 #b83280;
+}
+.sale-product {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.sale-product h3 {
+  color: #3e2232;
+  line-height: 1.3;
+}
+.sale-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.price-chip {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: #fff3e7;
+  color: #7a4a22;
+  font-size: 0.875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.stock-tag[data-unknown='true'] {
+  background: #f1eef2;
+  color: #5e5263;
+}
+.subtotal {
+  min-width: 11rem;
+  text-align: right;
+  color: #532337;
+  font-variant-numeric: tabular-nums;
 }
 .counter {
   @apply flex flex-wrap items-center gap-2;
 }
-.counter span {
+.counter > span {
   @apply w-full;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #87536b;
+}
+.counter strong {
+  min-width: 2.25rem;
+  text-align: center;
+  font-size: 1.15rem;
+  color: #3e2232;
 }
 .counter button {
-  @apply h-11 w-11 rounded-lg bg-brand-700 text-xl font-bold text-white disabled:bg-gray-300 disabled:text-gray-600;
+  @apply h-11 w-11 rounded-full text-xl font-bold text-white disabled:cursor-not-allowed;
+  background: linear-gradient(#9d266b, #6b1a4a);
+  box-shadow: 0 4px 10px -6px #6b1a4acc;
+  transition:
+    transform 0.1s ease,
+    filter 0.15s ease;
+}
+.counter button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.counter button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.counter button:disabled {
+  background: #ece4e7;
+  color: #9b8b93;
+  box-shadow: none;
+}
+@media (max-width: 639px) {
+  .subtotal {
+    width: 100%;
+    min-width: 0;
+  }
 }
 /* ---------- Catalog (Produits / Catégories) ---------- */
 .catalog-summary {
@@ -472,27 +651,15 @@ body {
   font-weight: 650;
   color: #3e2232;
 }
-.shop .catalog-table thead {
-  background: #f7ece6;
-  color: #5b2a41;
-}
-.shop .catalog-table thead th {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding-block: 0.8rem;
-  border-bottom: 1px solid #e4d1c7;
-}
-.shop .catalog-table td,
-.shop .catalog-table th {
+.shop table td,
+.shop table th {
   padding-inline: 0.85rem;
   vertical-align: middle;
 }
-.shop .catalog-table tbody tr {
+.shop table tbody tr {
   transition: background-color 0.15s ease;
 }
-.shop .catalog-table tbody tr:hover {
+.shop table tbody tr:hover {
   background: #fdf2f8;
 }
 .profit {
@@ -523,7 +690,7 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .panel,
-  .shop .catalog-table tbody tr {
+  .shop table tbody tr {
     transition: none;
   }
   .category-card:hover {

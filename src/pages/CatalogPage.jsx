@@ -6,7 +6,7 @@ import { saveCategory, removeCategory, saveProduct } from '../services/shop';
 import { validPrices } from '../lib/pricing';
 import { makeProductPhoto } from '../lib/productPhoto';
 import { formatFCFA } from '../lib/format';
-import { Page, DataState, NoRows } from '../components/ShopUI';
+import { Page, DataState, NoRows, Monogram, ProductThumb, Profit } from '../components/ShopUI';
 import Modal from '../components/Modal';
 import ProductImport from '../components/ProductImport';
 import Button from '../components/Button';
@@ -241,14 +241,6 @@ function CatalogActions({ row, products, setDialog }) {
   );
 }
 
-function Profit({ value }) {
-  return (
-    <span className="profit" data-loss={value < 0}>
-      {formatFCFA(value)}
-    </span>
-  );
-}
-
 function CatalogSummary({ categories, grouped }) {
   let count = 0,
     units = 0,
@@ -285,13 +277,7 @@ const ProductRow = memo(function ProductRow({ p, setDialog }) {
     <tr>
       <th scope="row">
         <span className="product-identity">
-          {p.photo ? (
-            <img className="product-photo" src={p.photo} alt="" loading="lazy" />
-          ) : (
-            <span className="product-photo placeholder" aria-hidden="true">
-              {p.name.trim().charAt(0).toUpperCase()}
-            </span>
-          )}
+          <ProductThumb product={p} />
           <span className="product-name">{p.name}</span>
         </span>
       </th>
@@ -373,9 +359,7 @@ export default function CatalogPage({ products = false }) {
             const count = c.activeCount ?? rows.length;
             const heading = (
               <div className="category-heading">
-                <span className="category-monogram" aria-hidden="true">
-                  {c.name.trim().charAt(0).toUpperCase()}
-                </span>
+                <Monogram name={c.name} />
                 <h2>{c.name}</h2>
                 <span className="category-count">
                   {count} {count > 1 ? 'produits actifs' : 'produit actif'}

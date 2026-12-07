@@ -1,9 +1,10 @@
 const VARIANTS = {
-  primary: 'bg-brand-700 text-white hover:bg-brand-800 focus-visible:ring-brand-500',
+  primary:
+    'bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow-sm shadow-brand-900/20 hover:from-brand-700 hover:to-brand-900 focus-visible:ring-brand-500',
   secondary:
-    'bg-white text-gray-900 border border-gray-300 hover:bg-gray-50 focus-visible:ring-brand-500',
-  danger: 'bg-red-700 text-white hover:bg-red-800 focus-visible:ring-red-500',
-  ghost: 'bg-transparent text-gray-800 hover:bg-gray-100 focus-visible:ring-brand-500',
+    'bg-white text-brand-900 border border-[#dcc6ba] hover:bg-brand-50 hover:border-brand-200 focus-visible:ring-brand-500',
+  danger: 'bg-red-700 text-white shadow-sm hover:bg-red-800 focus-visible:ring-red-500',
+  ghost: 'bg-transparent text-brand-800 hover:bg-brand-50 focus-visible:ring-brand-500',
 };
 
 /**
@@ -15,7 +16,7 @@ export default function Button({ variant = 'primary', className = '', type = 'bu
   return (
     <button
       type={type}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${VARIANTS[variant]} ${className}`}
       {...rest}
     />
   );
