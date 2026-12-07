@@ -306,9 +306,7 @@ const ProductRow = memo(function ProductRow({ p, setDialog }) {
         <Profit value={p.sellingPrice - p.costPrice} />
       </td>
       <td>{p.bundleSize ? `${p.bundleSize} pour ${formatFCFA(p.bundlePrice)}` : '—'}</td>
-      <td>
-        {p.bundleSize ? <Profit value={p.bundlePrice - p.bundleSize * p.costPrice} /> : '—'}
-      </td>
+      <td>{p.bundleSize ? <Profit value={p.bundlePrice - p.bundleSize * p.costPrice} /> : '—'}</td>
       <td>
         <CatalogActions row={p} products setDialog={setDialog} />
       </td>
@@ -370,62 +368,62 @@ export default function CatalogPage({ products = false }) {
           </NoRows>
         )}
         <div className={products ? 'catalog-sections' : 'category-grid'}>
-        {categories.map((c) => {
-          const rows = grouped.get(c.id) ?? [];
-          const count = c.activeCount ?? rows.length;
-          const heading = (
-            <div className="category-heading">
-              <span className="category-monogram" aria-hidden="true">
-                {c.name.trim().charAt(0).toUpperCase()}
-              </span>
-              <h2>{c.name}</h2>
-              <span className="category-count">
-                {count} {count > 1 ? 'produits actifs' : 'produit actif'}
-              </span>
-            </div>
-          );
-          if (!products)
+          {categories.map((c) => {
+            const rows = grouped.get(c.id) ?? [];
+            const count = c.activeCount ?? rows.length;
+            const heading = (
+              <div className="category-heading">
+                <span className="category-monogram" aria-hidden="true">
+                  {c.name.trim().charAt(0).toUpperCase()}
+                </span>
+                <h2>{c.name}</h2>
+                <span className="category-count">
+                  {count} {count > 1 ? 'produits actifs' : 'produit actif'}
+                </span>
+              </div>
+            );
+            if (!products)
+              return (
+                <article className="panel category-card" key={c.id}>
+                  {heading}
+                  <CatalogActions row={c} products={false} setDialog={setDialog} />
+                </article>
+              );
             return (
-              <article className="panel category-card" key={c.id}>
+              <article className="panel catalog-section" key={c.id}>
                 {heading}
-                <CatalogActions row={c} products={false} setDialog={setDialog} />
+                {rows.length > 0 && (
+                  <div className="scroll-table">
+                    <table aria-label={`Produits : ${c.name}`} className="catalog-table">
+                      <thead>
+                        <tr>
+                          {[
+                            'Nom',
+                            'Stock (unités)',
+                            'Prix d’achat',
+                            'Prix de vente',
+                            'Bénéfice/unité',
+                            'Lot',
+                            'Bénéfice/lot',
+                            'Actions',
+                          ].map((h) => (
+                            <th scope="col" key={h}>
+                              {h}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((p) => (
+                          <ProductRow key={p.id} p={p} setDialog={setDialog} />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </article>
             );
-          return (
-            <article className="panel catalog-section" key={c.id}>
-              {heading}
-              {rows.length > 0 && (
-                <div className="scroll-table">
-                  <table aria-label={`Produits : ${c.name}`} className="catalog-table">
-                    <thead>
-                      <tr>
-                        {[
-                          'Nom',
-                          'Stock (unités)',
-                          'Prix d’achat',
-                          'Prix de vente',
-                          'Bénéfice/unité',
-                          'Lot',
-                          'Bénéfice/lot',
-                          'Actions',
-                        ].map((h) => (
-                          <th scope="col" key={h}>
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((p) => (
-                        <ProductRow key={p.id} p={p} setDialog={setDialog} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </article>
-          );
-        })}
+          })}
         </div>
       </DataState>
       {dialog?.importing && (
