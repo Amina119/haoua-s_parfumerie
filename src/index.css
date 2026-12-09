@@ -4,11 +4,11 @@
   --color-brand-50: #fdf2f8;
   --color-brand-100: #fce7f3;
   --color-brand-200: #f9cfe6;
-  --color-brand-500: #cc4d95;
-  --color-brand-600: #b83d83;
-  --color-brand-700: #a23572;
-  --color-brand-800: #8a2d61;
-  --color-brand-900: #6c2449;
+  --color-brand-500: #b83280;
+  --color-brand-600: #9d266b;
+  --color-brand-700: #86205c;
+  --color-brand-800: #6b1a4a;
+  --color-brand-900: #4d1336;
 }
 
 html {
@@ -53,8 +53,8 @@ body {
 .login-brand,
 .boutique-sidebar {
   background:
-    radial-gradient(ellipse at top left, #a8667f 0, transparent 65%),
-    linear-gradient(155deg, #7a3d58, #5c3049);
+    radial-gradient(ellipse at top left, #82445b 0, transparent 65%),
+    linear-gradient(155deg, #552239, #32192e);
   color: #fff4e6;
 }
 .login-brand {
@@ -261,9 +261,9 @@ body {
 }
 .totals {
   background:
-    radial-gradient(ellipse at top right, #bd7d96 0, transparent 60%),
-    linear-gradient(115deg, #74405a, #94546f);
-  box-shadow: 0 14px 34px -20px #74405acc;
+    radial-gradient(ellipse at top right, #9b5672 0, transparent 60%),
+    linear-gradient(115deg, #4d1d33, #72374d);
+  box-shadow: 0 14px 34px -20px #4d1d33cc;
 }
 .totals > div {
   padding: 0.25rem 0.5rem;
@@ -628,7 +628,7 @@ body {
   height: 2.5rem;
   flex: none;
   border-radius: 0.8rem;
-  background: linear-gradient(145deg, #94546f, #74405a);
+  background: linear-gradient(145deg, #72374d, #4d1d33);
   color: #f6dcc4;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 1.2rem;
