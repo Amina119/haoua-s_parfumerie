@@ -1,14 +1,14 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-brand-50: #fdf2f8;
-  --color-brand-100: #fce7f3;
-  --color-brand-200: #f9cfe6;
-  --color-brand-500: #b83280;
-  --color-brand-600: #9d266b;
-  --color-brand-700: #86205c;
-  --color-brand-800: #6b1a4a;
-  --color-brand-900: #4d1336;
+  --color-brand-50: #fbf3f1;
+  --color-brand-100: #f6e6e3;
+  --color-brand-200: #ecccc8;
+  --color-brand-500: #a8496a;
+  --color-brand-600: #8f3d58;
+  --color-brand-700: #7a344b;
+  --color-brand-800: #632a3c;
+  --color-brand-900: #4a1f2c;
 }
 
 html {
@@ -53,8 +53,8 @@ body {
 .login-brand,
 .boutique-sidebar {
   background:
-    radial-gradient(ellipse at top left, #82445b 0, transparent 65%),
-    linear-gradient(155deg, #552239, #32192e);
+    radial-gradient(ellipse at top left, #8a4f57 0, transparent 65%),
+    linear-gradient(155deg, #5a2936, #3a1f24);
   color: #fff4e6;
 }
 .login-brand {
@@ -261,9 +261,9 @@ body {
 }
 .totals {
   background:
-    radial-gradient(ellipse at top right, #9b5672 0, transparent 60%),
-    linear-gradient(115deg, #4d1d33, #72374d);
-  box-shadow: 0 14px 34px -20px #4d1d33cc;
+    radial-gradient(ellipse at top right, #a0605e 0, transparent 60%),
+    linear-gradient(115deg, #4f2229, #76413f);
+  box-shadow: 0 14px 34px -20px #4f2229cc;
 }
 .totals > div {
   padding: 0.25rem 0.5rem;
@@ -628,7 +628,7 @@ body {
   height: 2.5rem;
   flex: none;
   border-radius: 0.8rem;
-  background: linear-gradient(145deg, #72374d, #4d1d33);
+  background: linear-gradient(145deg, #76413f, #4f2229);
   color: #f6dcc4;
   font-family: Georgia, 'Times New Roman', serif;
   font-size: 1.2rem;
