@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { pendingWrites } from './syncService';
+import { validExpense } from '../lib/expenses';
 
 const records = (uid, name) => collection(db, 'users', uid, name);
 const record = (uid, name, id) => doc(records(uid, name), id);
@@ -20,7 +21,9 @@ const record = (uid, name, id) => doc(records(uid, name), id);
 export function subscribeRecords(uid, name, start, end, receive, fail) {
   const base = records(uid, name);
   const target =
-    name === 'sales' ? query(base, where('date', '>=', start), where('date', '<=', end)) : base;
+    name === 'sales' || name === 'expenses'
+      ? query(base, where('date', '>=', start), where('date', '<=', end))
+      : base;
   const source = Symbol(name);
   let rows, lastCached;
   const stop = onSnapshot(
@@ -66,6 +69,15 @@ export function saveCategory(uid, id, name) {
   });
 }
 export const removeCategory = (uid, id) => deleteDoc(record(uid, 'categories', id));
+
+/** @param {{date:string,category:string,label:string,amount:number}} fields */
+export function saveExpense(uid, id, fields) {
+  if (!validExpense(fields)) throw new Error('Dépense invalide.');
+  const values = { ...fields, updatedAt: serverTimestamp() };
+  if (id) return updateDoc(record(uid, 'expenses', id), values);
+  return setDoc(doc(records(uid, 'expenses')), { ...values, createdAt: serverTimestamp() });
+}
+export const removeExpense = (uid, id) => deleteDoc(record(uid, 'expenses', id));
 
 // Keep the deletion guard and product change atomic, even in the offline queue.
 export function saveProduct(uid, previous, fields, archived = false) {

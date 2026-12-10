@@ -15,7 +15,7 @@ function recordsStore(uid, collection, start, end) {
   return {
     get: () => value,
     subscribe(notify) {
-      if (collection === 'sales' && (!start || !end || start > end)) return () => {};
+      if ((collection === 'sales' || collection === 'expenses') && (!start || !end || start > end)) return () => {};
       return subscribeRecords(
         uid,
         collection,
@@ -47,3 +47,4 @@ export const useCategories = () => useRecords('categories');
 export const useProducts = () => useRecords('products');
 export const useDailySales = (date) => useRecords('sales', date, date);
 export const useReport = (start, end) => useRecords('sales', start, end);
+export const useExpenses = (start, end) => useRecords('expenses', start, end);
