@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { to: '/ventes', label: 'Ventes du jour', icon: 'sales' },
   { to: '/produits', label: 'Produits', icon: 'bottle' },
   { to: '/categories', label: 'Catégories', icon: 'categories' },
+  { to: '/depenses', label: 'Dépenses', icon: 'expenses' },
   { to: '/rapports', label: 'Rapports', icon: 'reports' },
 ];
 

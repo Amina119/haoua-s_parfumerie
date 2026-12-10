@@ -65,6 +65,7 @@ it('explains a blocked save, preserves the draft and submits after correction', 
     bundleSize: null,
     bundlePrice: null,
     stock: 5,
+    minStock: 3,
   });
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });

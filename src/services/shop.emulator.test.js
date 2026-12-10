@@ -94,6 +94,42 @@ it.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
     await expect(getDocFromServer(doc(db, 'users', 'other', 'sales', id))).rejects.toMatchObject({
       code: 'permission-denied',
     });
+    const { adjustStock } = await import('./shop');
+    const current = { ...product, stock: (await get('products', product.id)).stock };
+    await adjustStock(uid, current, { date: day, delta: -1, reason: 'Casse', note: '' });
+    expect((await get('products', product.id)).stock).toBe(current.stock - 1);
+    const adjustments = await getDocs(docs('adjustments'));
+    expect(adjustments.docs[0].data()).toMatchObject({
+      delta: -1,
+      reason: 'Casse',
+      costPrice: 250,
+    });
+    await expect(updateDoc(adjustments.docs[0].ref, { delta: -5 })).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    await expect(
+      adjustStock(
+        uid,
+        { ...current, stock: 99 },
+        { date: day, delta: -50, reason: 'Inventaire', note: '' },
+      ),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await updateDoc(ref, { minStock: 2, updatedAt: serverTimestamp() });
+    await expect(
+      updateDoc(ref, { minStock: -1, updatedAt: serverTimestamp() }),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    const { saveExpense, removeExpense } = await import('./shop');
+    const expense = { date: day, category: 'Électricité', label: 'ENEO', amount: 12000 };
+    await saveExpense(uid, null, expense);
+    const expenseId = (await getDocs(docs('expenses'))).docs[0].id;
+    await saveExpense(uid, expenseId, { ...expense, amount: 15000 });
+    expect(await get('expenses', expenseId)).toMatchObject({ ...expense, amount: 15000 });
+    for (const invalid of [{ amount: 0 }, { category: 'Vacances' }, { extra: true }])
+      await expect(
+        updateDoc(doc(docs('expenses'), expenseId), { ...invalid, updatedAt: serverTimestamp() }),
+      ).rejects.toMatchObject({ code: 'permission-denied' });
+    await removeExpense(uid, expenseId);
+    expect((await getDocs(docs('expenses'))).size).toBe(0);
     await saveProduct(uid, product, {}, true);
     await removeCategory(uid, categoryId);
     expect((await get('sales', id)).bundlePrice).toBe(1000);

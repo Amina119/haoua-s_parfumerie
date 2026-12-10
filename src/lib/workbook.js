@@ -1,5 +1,6 @@
 import { utils, writeFile } from 'xlsx';
 import { saleTotals } from './pricing';
+import { summarizeExpenses } from './expenses';
 import { columns as importColumns } from './productImport';
 
 const byName = (a, b) => a.name.localeCompare(b.name, 'fr');
@@ -73,15 +74,24 @@ export function exportCatalog(categories, products, date) {
   );
 }
 
-/** Build export with numeric amounts (FCFA), not formatted strings. @param {object} report @param {object[]} sales @param {string} start @param {string} end */
-export function reportWorkbook(report, sales, start, end) {
+/** Build export with numeric amounts (FCFA), not formatted strings. @param {object} report @param {object[]} sales @param {string} start @param {string} end @param {object[]} [expenses] */
+export function reportWorkbook(report, sales, start, end, expenses = [], adjustments = []) {
   const book = utils.book_new();
   const { amount, items, profit } = report.totals;
+  const spent = summarizeExpenses(expenses);
   utils.book_append_sheet(
     book,
     utils.aoa_to_sheet([
-      ['Du', 'Au', 'Total des ventes (FCFA)', 'Bénéfice total (FCFA)', 'Articles vendus'],
-      [start, end, amount, profit, items],
+      [
+        'Du',
+        'Au',
+        'Total des ventes (FCFA)',
+        'Bénéfice brut (FCFA)',
+        'Articles vendus',
+        'Dépenses (FCFA)',
+        'Bénéfice net (FCFA)',
+      ],
+      [start, end, amount, profit, items, spent.total, profit - spent.total],
       [],
       ['Produit', 'Unités', 'Lots', 'Montant (FCFA)', 'Bénéfice (FCFA)'],
       ...report.products.map((p) => [p.name, p.singles, p.packs, p.amount, p.profit]),
@@ -119,12 +129,39 @@ export function reportWorkbook(report, sales, start, end) {
     ]),
     'Détail',
   );
+  utils.book_append_sheet(
+    book,
+    utils.aoa_to_sheet([
+      ['Date', 'Type', 'Description', 'Montant (FCFA)'],
+      ...expenses.map((e) => [e.date, e.category, e.label, e.amount]),
+      [],
+      ['Total par type', '', '', ''],
+      ...spent.categories.map((c) => ['', c.category, '', c.amount]),
+      ['', 'Total', '', spent.total],
+    ]),
+    'Dépenses',
+  );
+  utils.book_append_sheet(
+    book,
+    utils.aoa_to_sheet([
+      ['Date', 'Produit', 'Motif', 'Remarque', 'Unités', 'Valeur au prix d’achat (FCFA)'],
+      ...adjustments.map((a) => [
+        a.date,
+        a.productName,
+        a.reason,
+        a.note,
+        a.delta,
+        a.delta * a.costPrice,
+      ]),
+    ]),
+    'Corrections de stock',
+  );
   return book;
 }
 /** Download the selected report. @param {object} report @param {object[]} sales @param {string} start @param {string} end */
-export function exportReport(report, sales, start, end) {
+export function exportReport(report, sales, start, end, expenses = [], adjustments = []) {
   writeFile(
-    reportWorkbook(report, sales, start, end),
+    reportWorkbook(report, sales, start, end, expenses, adjustments),
     `haoua-s_parfumerie_rapport_${start}_${end}.xlsx`,
   );
 }

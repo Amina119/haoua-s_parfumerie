@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useReport } from '../hooks/useShop';
+import { useAdjustments, useExpenses, useReport } from '../hooks/useShop';
+import { summarizeExpenses, sortExpenses } from '../lib/expenses';
 import { formatBusinessDateLong, isValidBusinessDate, toBusinessDate } from '../lib/dates';
 import { reportRange } from '../lib/report';
 import { exportReport } from '../lib/workbook';
@@ -29,12 +30,18 @@ export default function ReportsPage() {
   const [start, end] = period === 'custom' ? custom : reportRange(period, today, offset);
   const valid = isValidBusinessDate(start) && isValidBusinessDate(end) && start <= end;
   const sales = useReport(valid ? start : '', valid ? end : '');
+  const expenses = useExpenses(valid ? start : '', valid ? end : '');
+  const adjustments = useAdjustments(valid ? start : '', valid ? end : '');
+  const corrections = [...adjustments.rows].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.productName.localeCompare(b.productName, 'fr'),
+  );
   const report = summarize(sales.rows),
+    spent = summarizeExpenses(expenses.rows),
     [error, setError] = useState('');
   function download() {
     try {
       setError('');
-      exportReport(report, sales.rows, start, end);
+      exportReport(report, sales.rows, start, end, sortExpenses(expenses.rows), corrections);
     } catch (e) {
       setError(`Export impossible : ${e.message}`);
     }
@@ -114,8 +121,42 @@ export default function ReportsPage() {
           Choisissez deux dates valides, dans l’ordre chronologique.
         </p>
       ) : (
-        <DataState sources={[sales]}>
-          <Totals totals={report.totals} />
+        <DataState sources={[sales, expenses, adjustments]}>
+          <Totals totals={report.totals} expenses={spent.total} />
+          {corrections.length > 0 && (
+            <article className="panel">
+              <h2>Corrections de stock</h2>
+              <div className="scroll-table">
+                <table aria-label="Corrections de stock">
+                  <thead>
+                    <tr>
+                      {['Date', 'Produit', 'Motif', 'Unités', 'Valeur (prix d’achat)'].map((h) => (
+                        <th scope="col" key={h}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {corrections.map((a) => (
+                      <tr key={a.id}>
+                        <th scope="row">{formatBusinessDateLong(a.date)}</th>
+                        <td>{a.productName}</td>
+                        <td>
+                          {a.reason}
+                          {a.note ? ` – ${a.note}` : ''}
+                        </td>
+                        <td>{a.delta > 0 ? `+${a.delta}` : a.delta}</td>
+                        <td>
+                          <Profit value={a.delta * a.costPrice} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          )}
           {!report.products.length ? (
             <NoRows title="Aucune vente sur cette période">
               Choisissez une autre période ou enregistrez une vente.

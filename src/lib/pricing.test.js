@@ -56,7 +56,7 @@ describe('sales at recorded prices', () => {
     expect(report.products).toHaveLength(1);
     expect(report.totals).toEqual({ items: 10, amount: 3550, profit: 1050 });
     const book = reportWorkbook(report, sales, row.date, sales[1].date);
-    expect(book.SheetNames).toEqual(['Résumé', 'Détail']);
+    expect(book.SheetNames).toEqual(['Résumé', 'Détail', 'Dépenses', 'Corrections de stock']);
     expect(book.Sheets['Résumé'].C2).toMatchObject({ t: 'n', v: 3550 });
     expect(book.Sheets['Détail'].G2).toMatchObject({ t: 'n', v: 3050 });
     expect(book.Sheets['Détail'].G4).toBeUndefined();

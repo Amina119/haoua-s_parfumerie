@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import CatalogPage from './pages/CatalogPage';
 import SalesPage from './pages/SalesPage';
 import ReportsPage from './pages/ReportsPage';
+import ExpensesPage from './pages/ExpensesPage';
 
 export default function App() {
   if (!isFirebaseConfigured) return <ConfigErrorPage missing={missingFirebaseEnv} />;
@@ -23,6 +24,7 @@ export default function App() {
               <Route path="ventes" element={<SalesPage />} />
               <Route path="produits" element={<CatalogPage key="products" products />} />
               <Route path="categories" element={<CatalogPage key="categories" />} />
+              <Route path="depenses" element={<ExpensesPage />} />
               <Route path="rapports" element={<ReportsPage />} />
               <Route path="*" element={<Navigate to="/ventes" replace />} />
             </Route>

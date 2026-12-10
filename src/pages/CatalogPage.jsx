@@ -2,7 +2,14 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories, useProducts } from '../hooks/useShop';
-import { saveCategory, removeCategory, saveProduct } from '../services/shop';
+import { saveCategory, removeCategory, saveProduct, adjustStock } from '../services/shop';
+import {
+  ADJUSTMENT_REASONS,
+  COUNT_REASON,
+  DEFAULT_MIN_STOCK,
+  adjustmentDelta,
+  stockLevel,
+} from '../lib/stock';
 import { validPrices } from '../lib/pricing';
 import { makeProductPhoto } from '../lib/productPhoto';
 import { formatFCFA } from '../lib/format';
@@ -22,6 +29,7 @@ function ProductForm({ product, categories, onSave }) {
     bundleSize: product?.bundleSize ?? '',
     bundlePrice: product?.bundlePrice ?? '',
     stock: product?.stock == null ? '' : 0,
+    minStock: product?.minStock ?? DEFAULT_MIN_STOCK,
   }));
   const [error, setError] = useState('');
   const [photo, setPhoto] = useState(product?.photo ?? null);
@@ -77,6 +85,12 @@ function ProductForm({ product, categories, onSave }) {
           invalid('stock', 'Saisissez le stock en unités entières (0 si le produit est épuisé).');
           return;
         }
+        const minStock = price('minStock');
+        if (!Number.isSafeInteger(minStock) || minStock < 0)
+          return invalid(
+            'minStock',
+            'Saisissez le seuil d’alerte en unités entières (0 pour désactiver).',
+          );
         for (const [key, label] of [
           ['costPrice', 'prix d’achat'],
           ['sellingPrice', 'prix de vente'],
@@ -104,6 +118,7 @@ function ProductForm({ product, categories, onSave }) {
           categoryId: form.categoryId,
           ...prices,
           stock,
+          minStock,
           ...change,
         });
       }}
@@ -128,6 +143,10 @@ function ProductForm({ product, categories, onSave }) {
             ? 'Stock actuel (unités)'
             : `Réapprovisionnement (unités à ajouter au stock de ${product.stock})`}
           <input required type="number" step="1" min="0" {...field('stock')} />
+        </label>
+        <label>
+          Alerte « stock faible » à partir de (unités)
+          <input required type="number" step="1" min="0" {...field('minStock')} />
         </label>
         {[
           ['costPrice', 'Prix d’achat (FCFA)', 0],
@@ -230,12 +249,102 @@ function CategoryForm({ category, onSave }) {
   );
 }
 
+function StockAdjustForm({ product, onSave }) {
+  const [reason, setReason] = useState(ADJUSTMENT_REASONS[0]),
+    [quantity, setQuantity] = useState(''),
+    [note, setNote] = useState(''),
+    [error, setError] = useState('');
+  const counting = reason === COUNT_REASON;
+  return (
+    <form
+      className="shop-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        try {
+          const delta = adjustmentDelta(
+            product.stock,
+            reason,
+            quantity === '' ? NaN : Number(quantity),
+          );
+          onSave({ date: toBusinessDate(), delta, reason, note: note.trim() });
+        } catch (err) {
+          setError(err.message);
+          e.currentTarget.elements.namedItem('quantity')?.focus();
+        }
+      }}
+    >
+      <p>
+        Stock actuel : <strong>{product.stock} unité(s)</strong>. Les ventes et le chiffre
+        d’affaires ne sont pas modifiés.
+      </p>
+      <label>
+        Motif
+        <select
+          value={reason}
+          onChange={(e) => {
+            setError('');
+            setReason(e.target.value);
+          }}
+        >
+          {ADJUSTMENT_REASONS.map((r) => (
+            <option key={r} value={r}>
+              {r === COUNT_REASON ? 'Inventaire (stock compté)' : r}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {counting ? 'Stock réellement compté (unités)' : 'Unités à retirer'}
+        <input
+          name="quantity"
+          required
+          type="number"
+          step="1"
+          min={counting ? 0 : 1}
+          max={counting ? undefined : product.stock}
+          value={quantity}
+          onChange={(e) => {
+            setError('');
+            setQuantity(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Remarque (facultatif)
+        <input maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />
+      </label>
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
+      <Button type="submit">Corriger le stock</Button>
+    </form>
+  );
+}
+
+function StockTag({ p }) {
+  const level = stockLevel(p);
+  return (
+    <span className="stock-tag" data-empty={level === 'empty'} data-low={level === 'low'}>
+      {p.stock ?? 'À renseigner'}
+      {level === 'low' && ' · Stock faible'}
+    </span>
+  );
+}
+
 function CatalogActions({ row, products, setDialog }) {
   return (
     <div className="actions">
       <Button variant="secondary" onClick={() => setDialog({ item: row })}>
         {products ? 'Modifier' : 'Renommer'}
       </Button>
+      {products && row.stock != null && (
+        <Button variant="secondary" onClick={() => setDialog({ item: row, adjust: true })}>
+          Corriger le stock
+        </Button>
+      )}
       <Button variant="ghost" onClick={() => setDialog({ item: row, remove: true })}>
         {products ? 'Archiver' : 'Supprimer'}
       </Button>
@@ -247,25 +356,33 @@ function CatalogSummary({ categories, grouped }) {
   let count = 0,
     units = 0,
     empty = 0,
+    low = 0,
     value = 0;
   for (const rows of grouped.values())
     for (const p of rows) {
       count++;
       units += p.stock ?? 0;
       if (p.stock === 0) empty++;
+      if (stockLevel(p) === 'low') low++;
       value += (p.stock ?? 0) * (p.costPrice ?? 0);
     }
   const stats = [
     ['Catégories', categories.length],
     ['Produits actifs', count],
     ['Unités en stock', units.toLocaleString('fr-FR')],
+    ['Stock faible', low],
     ['Produits épuisés', empty],
     ['Valeur du stock (achat)', formatFCFA(value)],
   ];
   return (
     <dl className="catalog-summary" aria-label="Résumé du catalogue">
       {stats.map(([label, v]) => (
-        <div key={label} data-alert={label === 'Produits épuisés' && empty > 0}>
+        <div
+          key={label}
+          data-alert={
+            (label === 'Produits épuisés' && empty > 0) || (label === 'Stock faible' && low > 0)
+          }
+        >
           <dt>{label}</dt>
           <dd>{v}</dd>
         </div>
@@ -284,9 +401,7 @@ const ProductRow = memo(function ProductRow({ p, setDialog }) {
         </span>
       </th>
       <td>
-        <span className="stock-tag" data-empty={p.stock === 0}>
-          {p.stock ?? 'À renseigner'}
-        </span>
+        <StockTag p={p} />
       </td>
       <td>{formatFCFA(p.costPrice)}</td>
       <td>{formatFCFA(p.sellingPrice)}</td>
@@ -310,7 +425,8 @@ export default function CatalogPage({ products = false }) {
     } = useAuth(),
     { runWrite } = useOutletContext();
   const [dialog, setDialog] = useState(null),
-    [exportError, setExportError] = useState('');
+    [exportError, setExportError] = useState(''),
+    [lowOnly, setLowOnly] = useState(false);
   const close = useCallback(() => setDialog(null), []);
   const categories = useMemo(
     () => [...cats.rows].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
@@ -326,6 +442,15 @@ export default function CatalogPage({ products = false }) {
     for (const group of groups.values()) group.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     return groups;
   }, [inventory.rows]);
+  const visible = useMemo(() => {
+    if (!lowOnly) return grouped;
+    const low = new Map();
+    for (const [id, rows] of grouped) {
+      const kept = rows.filter((p) => ['low', 'empty'].includes(stockLevel(p)));
+      if (kept.length) low.set(id, kept);
+    }
+    return low;
+  }, [grouped, lowOnly]);
   const noun = products ? 'un produit' : 'une catégorie',
     item = dialog?.item;
   const submit = (fn, message) => {
@@ -346,6 +471,16 @@ export default function CatalogPage({ products = false }) {
             <Button variant="secondary" onClick={() => setDialog({ importing: true })}>
               Importer depuis Excel
             </Button>
+          )}
+          {products && grouped.size > 0 && (
+            <label className="toolbar-check">
+              <input
+                type="checkbox"
+                checked={lowOnly}
+                onChange={(e) => setLowOnly(e.target.checked)}
+              />
+              Stock faible ou épuisé uniquement
+            </label>
           )}
           {products && (
             <Button
@@ -377,9 +512,15 @@ export default function CatalogPage({ products = false }) {
             Ajoutez votre premier produit pour commencer les ventes.
           </NoRows>
         )}
+        {lowOnly && !visible.size && (
+          <NoRows title="Aucun produit à réapprovisionner">
+            Tous les produits sont au-dessus de leur seuil d’alerte.
+          </NoRows>
+        )}
         <div className={products ? 'catalog-sections' : 'category-grid'}>
           {categories.map((c) => {
-            const rows = grouped.get(c.id) ?? [];
+            if (lowOnly && !visible.has(c.id)) return null;
+            const rows = visible.get(c.id) ?? [];
             const count = c.activeCount ?? rows.length;
             const heading = (
               <div className="category-heading">
@@ -452,10 +593,17 @@ export default function CatalogPage({ products = false }) {
               ? products
                 ? 'Archiver le produit'
                 : 'Supprimer la catégorie'
-              : (item ? 'Modifier' : 'Ajouter') + ' ' + noun
+              : dialog.adjust
+                ? `Corriger le stock : ${item.name}`
+                : (item ? 'Modifier' : 'Ajouter') + ' ' + noun
           }
         >
-          {dialog.remove ? (
+          {dialog.adjust ? (
+            <StockAdjustForm
+              product={item}
+              onSave={(change) => submit(() => adjustStock(uid, item, change), 'Stock corrigé')}
+            />
+          ) : dialog.remove ? (
             <>
               <p>
                 {blocked

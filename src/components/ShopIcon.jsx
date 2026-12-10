@@ -3,6 +3,7 @@ const paths = {
   sales: 'M5 8h14l1 13H4L5 8z M9 9V6a3 3 0 0 1 6 0v3',
   categories: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   reports: 'M4 3v17h17 M8 16v-4 M13 16V9 M18 16V5',
+  expenses: 'M3 7h18v13H3z M6 7l2-3h8l2 3 M15 13h3 M3 11h18',
 };
 
 export default function ShopIcon({ name = 'bottle' }) {

@@ -7,6 +7,7 @@ import { isValidBusinessDate, toBusinessDate } from '../lib/dates';
 import { saleTotals, summarize } from '../lib/pricing';
 import { formatFCFA } from '../lib/format';
 import { formatBusinessDateLong } from '../lib/dates';
+import { stockLevel } from '../lib/stock';
 import {
   Page,
   DataState,
@@ -99,11 +100,12 @@ export default function SalesPage() {
                               <span
                                 className="stock-tag"
                                 data-empty={product.stock === 0}
+                                data-low={stockLevel(product) === 'low'}
                                 data-unknown={product.stock == null}
                               >
                                 {product.stock == null
                                   ? 'Stock à renseigner dans Produits'
-                                  : `Stock disponible : ${product.stock} unité(s)`}
+                                  : `${stockLevel(product) === 'low' ? 'Stock faible' : 'Stock disponible'} : ${product.stock} unité(s)`}
                               </span>
                             </div>
                           </div>

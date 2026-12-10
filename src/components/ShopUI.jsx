@@ -67,16 +67,26 @@ export function DataState({ sources, children }) {
 export function NoRows({ title, children }) {
   return <EmptyState title={title}>{children}</EmptyState>;
 }
-export function Totals({ totals, daily = false }) {
+export function Totals({ totals, daily = false, expenses = null }) {
+  const withExpenses = expenses !== null;
   return (
     <dl
       aria-label={daily ? 'Totaux du jour' : 'Totaux du rapport'}
-      className={'totals ' + (daily ? 'daily' : '')}
+      className={'totals ' + (daily ? 'daily' : '') + (withExpenses ? ' with-expenses' : '')}
     >
       {[
         ['Articles vendus', totals.items],
         ['Total des ventes', formatFCFA(totals.amount)],
-        [daily ? 'Bénéfice du jour' : 'Bénéfice total', formatFCFA(totals.profit)],
+        [
+          daily ? 'Bénéfice du jour' : withExpenses ? 'Bénéfice brut' : 'Bénéfice total',
+          formatFCFA(totals.profit),
+        ],
+        ...(withExpenses
+          ? [
+              ['Dépenses', formatFCFA(expenses)],
+              ['Bénéfice net', formatFCFA(totals.profit - expenses)],
+            ]
+          : []),
       ].map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>

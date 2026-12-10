@@ -14,16 +14,16 @@ import {
 import { db } from '../firebase';
 import { pendingWrites } from './syncService';
 import { validExpense } from '../lib/expenses';
+import { ADJUSTMENT_REASONS } from '../lib/stock';
 
 const records = (uid, name) => collection(db, 'users', uid, name);
 const record = (uid, name, id) => doc(records(uid, name), id);
 
 export function subscribeRecords(uid, name, start, end, receive, fail) {
   const base = records(uid, name);
-  const target =
-    name === 'sales' || name === 'expenses'
-      ? query(base, where('date', '>=', start), where('date', '<=', end))
-      : base;
+  const target = ['sales', 'expenses', 'adjustments'].includes(name)
+    ? query(base, where('date', '>=', start), where('date', '<=', end))
+    : base;
   const source = Symbol(name);
   let rows, lastCached;
   const stop = onSnapshot(
@@ -105,6 +105,41 @@ export function saveProduct(uid, previous, fields, archived = false) {
         lastProduct: ref.id,
       });
   }
+  return batch.commit();
+}
+
+/**
+ * Remove or add units outside a sale (breakage, loss, stock count), with a dated record of why.
+ * @param {string} uid @param {object} product @param {{date:string,delta:number,reason:string,note:string}} change
+ */
+export function adjustStock(uid, product, { date, delta, reason, note }) {
+  if (
+    !Number.isSafeInteger(delta) ||
+    delta === 0 ||
+    !ADJUSTMENT_REASONS.includes(reason) ||
+    note.length > 120 ||
+    product.archived
+  )
+    throw new Error('Correction de stock invalide.');
+  if (!Number.isSafeInteger(product.stock) || product.stock + delta < 0)
+    throw new Error('Le stock ne peut pas devenir négatif.');
+  const batch = writeBatch(db);
+  const ref = doc(records(uid, 'adjustments'));
+  batch.update(record(uid, 'products', product.id), {
+    stock: increment(delta),
+    lastAdjustmentId: ref.id,
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(ref, {
+    date,
+    productId: product.id,
+    productName: product.name,
+    reason,
+    note,
+    delta,
+    costPrice: product.costPrice,
+    createdAt: serverTimestamp(),
+  });
   return batch.commit();
 }
 
