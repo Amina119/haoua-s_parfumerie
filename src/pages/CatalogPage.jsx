@@ -6,6 +6,8 @@ import { saveCategory, removeCategory, saveProduct } from '../services/shop';
 import { validPrices } from '../lib/pricing';
 import { makeProductPhoto } from '../lib/productPhoto';
 import { formatFCFA } from '../lib/format';
+import { exportCatalog } from '../lib/workbook';
+import { toBusinessDate } from '../lib/dates';
 import { Page, DataState, NoRows, Monogram, ProductThumb, Profit } from '../components/ShopUI';
 import Modal from '../components/Modal';
 import ProductImport from '../components/ProductImport';
@@ -307,7 +309,8 @@ export default function CatalogPage({ products = false }) {
       user: { uid },
     } = useAuth(),
     { runWrite } = useOutletContext();
-  const [dialog, setDialog] = useState(null);
+  const [dialog, setDialog] = useState(null),
+    [exportError, setExportError] = useState('');
   const close = useCallback(() => setDialog(null), []);
   const categories = useMemo(
     () => [...cats.rows].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
@@ -344,7 +347,28 @@ export default function CatalogPage({ products = false }) {
               Importer depuis Excel
             </Button>
           )}
+          {products && (
+            <Button
+              variant="secondary"
+              disabled={!inventory.rows.length}
+              onClick={() => {
+                try {
+                  setExportError('');
+                  exportCatalog(categories, inventory.rows, toBusinessDate());
+                } catch (e) {
+                  setExportError(`Export impossible : ${e.message}`);
+                }
+              }}
+            >
+              Exporter le catalogue (Excel)
+            </Button>
+          )}
         </div>
+        {exportError && (
+          <p role="alert" className="notice error">
+            {exportError}
+          </p>
+        )}
         {!categories.length && (
           <NoRows title="Aucune catégorie">Créez une catégorie pour y ranger vos produits.</NoRows>
         )}
